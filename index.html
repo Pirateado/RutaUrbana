@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruta urbana · Simulador de reparto</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#131c2e;--panel:#101a2b;--line:#2a3a53;--ink:#edf4ff;--soft:#aabbd2;--blue:#38bdf8;--green:#4ade80;--amber:#fbbf24;--shadow:0 16px 40px #050b1766}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 72% 0,#152b43 0,transparent 34rem),var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1440px;margin:auto;padding:28px clamp(14px,3vw,40px) 38px}
+h1,h2,h3,p,dl,dd{margin:0}h1{font-size:clamp(34px,5vw,57px);line-height:1.04;letter-spacing:-.05em}h2{font-size:19px;line-height:1.25;letter-spacing:-.02em}h3{font-size:14px}
+a{color:#9ee5ff;text-underline-offset:3px}small,.soft{color:var(--soft)}small{font-size:12px}[hidden]{display:none!important}
+[tabindex],section,[id]{scroll-margin-top:16px}
+.hero,.hero-title,.page-nav,.map-head,.legend,.camera,.dispatch-head,.rider-card-top{display:flex;align-items:center}
+.hero{justify-content:space-between;align-items:flex-end;gap:22px;margin-bottom:23px}.hero-title{gap:14px}.hero p{margin-top:8px;color:var(--soft)}
+.brand{position:relative;width:46px;height:46px;flex:none;display:grid;place-items:center;background:#17314b;border:1px solid #315777;border-radius:15px}
+.brand::before{content:"";width:20px;height:20px;border:2px solid #71dcff;border-radius:4px 1px 4px 1px;transform:rotate(45deg)}
+.brand::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:#ffcf66;box-shadow:0 0 10px #fbbf2477}
+.page-nav{gap:5px;flex-wrap:wrap}.page-nav a,.jump{display:inline-block;border:1px solid var(--line);border-radius:9px;padding:7px 11px;background:#101a2bd9;font-size:13px;font-weight:650;text-decoration:none}
+.page-nav a:hover,.jump:hover{background:#1b334d;border-color:#467294}
+.card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.stats,.layout,.charts,.result-highlights{display:grid;gap:13px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}
+.stat{position:relative;overflow:hidden;padding:13px 16px;background:linear-gradient(145deg,#18283e 0%,var(--card) 76%)}
+.stat::before{content:"";position:absolute;inset:11px auto 11px 0;width:3px;border-radius:0 8px 8px 0;background:var(--metric,var(--blue))}
+.stat b{display:block;font-size:clamp(18px,2.7vw,29px);font-variant-numeric:tabular-nums;letter-spacing:-.035em;line-height:1.2;margin:3px 0}
+.stat small{display:block}
+.layout{grid-template-columns:minmax(0,1fr) 306px;grid-template-areas:"map side" "charts side";grid-template-rows:auto 1fr;align-items:start;margin-top:14px}.side{display:grid;grid-area:side;gap:13px}.controls,.benchmark,.control-group{display:grid;gap:11px;align-content:start}
+.labbar{display:grid;grid-template-columns:minmax(155px,.8fr) minmax(110px,1fr) minmax(85px,.4fr) auto;gap:8px 14px;align-items:end;padding:10px 15px}
+.live-buttons{display:flex;gap:6px;flex-wrap:wrap}.live-buttons button{width:auto}.live-status{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#status::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#9aadca}
+#status[data-state="running"]::before{background:var(--green);box-shadow:0 0 9px #4ade8077}
+#status[data-state="paused"]::before{background:var(--amber)}
+#status[data-state="done"]::before{background:var(--blue)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.fields>*{min-width:0}
+label{display:grid;gap:4px;font-size:12px;color:var(--soft)}
+input,select,button{font:inherit;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#0e1829;color:var(--ink);width:100%;min-width:0}
+button{cursor:pointer;font-weight:650}button:hover:not(:disabled){border-color:#5482a5;background:#19304a}
+button.primary{background:var(--blue);color:#071421;border-color:#69d3ff}button.primary:hover:not(:disabled){background:#7bdcff;color:#071421}
+button:disabled{opacity:.55;cursor:default}:focus-visible{outline:2px solid #83dfff;outline-offset:2px}
+details{border-top:1px solid var(--line);padding-top:11px}summary{cursor:pointer;color:#a9e7ff;font-weight:650;font-size:13px}
+details[open] summary{margin-bottom:8px}.peas dt{font-size:12px;font-weight:700;color:var(--ink);margin-top:7px}.peas dd{font-size:12px;color:var(--soft)}
+.benchmark h2{font-size:17px}.benchmark .soft{font-size:13px}.benchmark progress{width:100%;accent-color:var(--blue);height:10px}
+.benchmark small:empty{display:none}
+.benchmark .jump{justify-self:start}.method{margin-top:14px}.method p{font-size:13px;color:var(--soft)}
+.map{grid-area:map;padding:0;overflow:hidden}.map-head{padding:14px 16px;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}.legend{flex-wrap:wrap;gap:8px 12px;font-size:12px;color:var(--soft)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--dot)}
+.camera{flex-wrap:wrap;gap:7px;padding:0 16px 11px}.camera-views{display:flex;flex-wrap:wrap;gap:4px;padding:3px;border:1px solid var(--line);background:#0c1627;border-radius:10px}
+.camera button,.camera select{width:auto;padding:5px 9px;font-size:12px}.camera-views button{border-color:transparent;background:transparent}
+.camera button[aria-pressed="true"]{background:#17466a;border-color:#477ca4;color:#e1f8ff}
+.camera label{display:flex;align-items:center;gap:5px}.camera small{flex:1 0 100%}.camera input{width:auto;margin:0;accent-color:var(--blue)}
+canvas{display:block;width:100%;height:auto}
+.city-stage{background:linear-gradient(#1a3451,#0b1220)}#city{margin:auto;max-width:clamp(625px,calc(161.29svh - 760px),1000px);touch-action:none;cursor:grab}
+#city:active{cursor:grabbing}#city:focus-visible{outline-offset:-3px}
+#city[data-view="pov"]{max-width:none;height:clamp(295px,56svh,565px);cursor:default;touch-action:pan-y}
+.dispatch{background:linear-gradient(120deg,#14243a,#111b2e 70%)}
+.dispatch-head{justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:8px}
+.dispatch-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.dispatch-list button{text-align:left;padding:7px 9px;min-height:53px}
+.dispatch-list button[aria-pressed="true"]{border-color:#5bc9f7;background:#163854;box-shadow:inset 2px 0 #65d7ff}
+.dispatch-list button b{color:var(--bike)}.dispatch-list button small{display:block;line-height:1.25;margin-top:4px}
+.rider-card-top{justify-content:space-between;gap:4px;flex-wrap:wrap}.rider-order{font-size:11px;background:#1e2c42;color:#d2deef;border-radius:5px;padding:1px 5px;white-space:nowrap}
+.rider-order.loaded{background:#46361a;color:#ffe5a0}
+.rider-policy{display:flex;align-items:center;gap:5px;color:#dbe9f9;font-size:11px;font-weight:700;margin-top:5px}.rider-policy::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--bike);flex:none}
+.policy-key{display:flex;flex-wrap:wrap;gap:4px 9px;margin-top:9px;font-size:11px;color:var(--soft)}.policy-key span{white-space:nowrap}
+.dispatch-detail{display:grid;gap:2px;margin-top:9px;font-size:13px}.dispatch-detail p{font-weight:650}.dispatch-detail small:empty{display:none}
+.dispatch-legend{margin-top:5px;font-size:11px;color:var(--soft)}.dispatch-legend span{display:inline-block;margin-right:12px}.route-key{display:inline-block;width:17px;margin-right:4px;vertical-align:middle;border-top:2px solid #67e8f9}.route-key.planned{border-top-style:dashed}
+.charts{grid-area:charts;grid-template-columns:repeat(2,minmax(0,1fr))}.chart-panel canvas{height:190px;margin-top:7px}.chart-panel h2{font-size:16px}
+.results{margin-top:14px}.results p{margin:7px 0}.result-highlights{grid-template-columns:1.15fr 1fr 1fr;margin:13px 0}
+.result-highlights>div{padding:12px;background:#0e192b;border:1px solid var(--line);border-radius:10px;min-width:0}.result-highlights b{display:block;margin-top:2px;font-size:17px;color:#c6efff;overflow-wrap:anywhere}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:9px 11px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}thead{background:#0e192b}thead th{font-size:12px;color:var(--soft)}
+tbody th{font-weight:650}tbody tr:nth-child(even){background:#101a2c}tbody tr:last-child>*{border-bottom:0}
+tbody tr.best{background:#153027}tbody tr.best>*{color:#a4efbf}
+#protocol{font-size:12px}
+@media(max-width:1050px){.labbar{grid-template-columns:1fr 1fr 1fr}.labbar .live-buttons{grid-column:1/-1}.layout{grid-template-columns:minmax(0,1fr) 268px}}
+@media(max-width:850px){.hero{align-items:flex-start;flex-direction:column;gap:12px}.layout,.charts{grid-template-columns:1fr}.layout{grid-template-areas:"map" "side" "charts";grid-template-rows:auto auto auto}.side{grid-template-columns:1fr 1fr}.side .dispatch{grid-column:1/-1}.dispatch-list{grid-template-columns:repeat(4,minmax(0,1fr))}#city{max-width:100%}}
+@media(max-width:620px){main{padding:17px 12px 26px}.hero{margin-bottom:16px}.brand{width:39px;height:39px;border-radius:12px}.stats,.dispatch-list{grid-template-columns:repeat(2,minmax(0,1fr))}.side{grid-template-columns:1fr}.labbar{grid-template-columns:minmax(0,1fr) 90px}.labbar h2{grid-column:1/-1}.labbar .live-buttons button{flex:1 1 auto}.live-status{align-items:flex-start;flex-direction:column;gap:3px}.result-highlights{grid-template-columns:1fr}.map-head,.camera,.dispatch{padding-left:11px;padding-right:11px}}
+.city-stage{position:relative}.city-stage #light-phase{position:absolute;z-index:1;top:11px;left:12px;padding:4px 9px;border:1px solid #9cc9ea4a;border-radius:20px;background:#0d1b30d9;color:#e3f3ff;font-size:12px;pointer-events:none}
+.model-lab{margin-top:16px}.model-head,.model-title-row,.model-inputs{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.model-head p,.model-note{font-size:13px;color:var(--soft);margin:5px 0 9px}.model-head>#model-split{flex-basis:100%;margin:0}
+.model-inputs label{min-width:148px}.model-inputs output{color:#9ee5ff;font-weight:700}.model-inputs input{height:22px;padding:0;accent-color:var(--blue)}
+.model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:13px}.model-wide{grid-column:1/-1}
+.tree-actions{display:flex;gap:6px;flex-wrap:wrap}.tree-actions button,.model-title-row select{width:auto;font-size:12px;padding:5px 8px}
+.tree-viewport{margin-top:10px;border:1px solid #2a4964;border-radius:12px;overflow:hidden;background:#0d192a}
+#tree-visual{height:clamp(330px,54svh,540px);cursor:grab;touch-action:pan-y}#tree-visual:active{cursor:grabbing}
+#tree-visual[data-zoomed]{touch-action:none}
+.tree-detail{margin-top:9px;font-size:13px;color:var(--soft)}
+.tree-example{margin-top:12px;padding:12px;border:1px solid #324963;border-radius:12px;background:#111e31}.tree-example h4{margin:0 0 8px;font-size:14px}
+.tree-inputs{display:grid;grid-template-columns:repeat(3,minmax(95px,1fr)) auto;align-items:end;gap:8px}.tree-example-actions{display:flex;gap:6px;flex-wrap:wrap}.tree-example-actions button{width:auto;padding:8px 9px;font-size:12px}
+.tree-answer{margin-top:10px}.tree-answer output{display:block;color:#ffe7a7;font-size:15px;font-weight:700}.tree-answer details{margin-top:7px;padding-top:6px}
+.tree-steps{padding-left:24px;margin:6px 0 2px;display:grid;gap:4px;max-height:190px;overflow:auto}.tree-steps button{text-align:left;padding:6px 8px;font-size:12px;font-weight:500}
+.tree-rule{font-size:13px;padding:8px 11px;margin-top:8px;border-left:3px solid #f4ca72;background:#142237;border-radius:4px;color:#d8e4f1}
+@media(max-width:720px){.tree-inputs{grid-template-columns:repeat(2,minmax(0,1fr))}.tree-example-actions{grid-column:1/-1}}
+.matrix td[data-diagonal]{background:#15392c;color:#baf5cc}
+.feature-importance{display:grid;gap:8px}.feature-row{display:grid;grid-template-columns:minmax(110px,18%) 1fr 65px;gap:9px;align-items:center}.feature-row meter{width:100%;height:12px;accent-color:var(--blue)}.feature-row b{text-align:right;font-size:13px}
+@media(max-width:720px){.model-grid{grid-template-columns:1fr}.model-inputs{width:100%}.model-inputs label{flex:1;min-width:110px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+  <div><div class="hero-title"><span class="brand" aria-hidden="true"></span><h1>Ruta urbana</h1></div>
+    <p>Compara estrategias de reparto en una ciudad simulada con cuatro motos.</p>
+  </div>
+  <nav class="page-nav" aria-label="Secciones del simulador">
+    <a href="#simulador">Simulación</a><a href="#seguimiento">Seguimiento</a><a href="#experimento">Resultados</a><a href="#modelos">Modelos IA</a>
+  </nav>
+</header>
+<section class="stats" aria-label="Indicadores de la simulación">
+  <div class="card stat"><small>Día / hora</small><b id="clock">Lun 08:00</b><small id="elapsed">Inicio de jornada</small></div>
+  <div class="card stat" style="--metric:#4ade80"><small>Ingreso neto</small><b id="cash">S/ 0,00</b><small id="tips">Propinas S/ 0,00</small></div>
+  <div class="card stat" style="--metric:#fbbf24"><small>Entregas completadas</small><b id="done">0</b><small id="ontime">0 a tiempo</small></div>
+  <div class="card stat" style="--metric:#a78bfa"><small>Combustible de la flota</small><b id="fuel">100 %</b><small id="used">0 L consumidos</small></div>
+</section>
+<section class="card labbar" id="simulador" aria-labelledby="live-title">
+  <h2 id="live-title">Jornada en vivo</h2>
+  <label>Técnica<select id="mode" aria-describedby="mode-help"></select></label>
+  <label>Velocidad<select id="speed"><option value=".25">0,25×</option><option value=".5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+  <div class="live-buttons">
+    <button id="start" class="primary">Iniciar Simulación</button>
+    <button id="step-once">Avanzar 1 minuto</button>
+    <button id="reset">Reiniciar</button>
+  </div>
+  <div class="live-status"><small id="status" role="status">Simulación lista.</small><small id="mode-help"></small></div>
+</section>
+<div class="layout">
+  <section class="card map" aria-labelledby="map-title">
+    <div class="map-head"><h2 id="map-title">Ciudad de reparto</h2><div class="legend">
+      <span><i class="dot" style="--dot:#9ee5ff"></i>Motos · color por técnica</span><span><i class="dot" style="--dot:#fbbf24"></i>Entregas pendientes</span>
+      <span><i class="dot" style="--dot:#aab8cb"></i>Autos</span><span><i class="dot" style="--dot:#4ade80"></i>Restaurante</span>
+    </div></div>
+    <div class="camera" role="group" aria-label="Cámara de la ciudad">
+      <div class="camera-views" role="group" aria-label="Vistas del mapa">
+        <button type="button" data-view="2d" aria-pressed="false">2D</button>
+        <button type="button" data-view="iso" aria-pressed="true">Isométrica</button>
+        <button type="button" data-view="3d" aria-pressed="false">3D</button>
+        <button type="button" data-view="pov" aria-pressed="false">En moto</button>
+      </div>
+      <label id="pilot-field" hidden>Moto<select id="pilot"><option value="0">M1</option><option value="1">M2</option><option value="2">M3</option><option value="3">M4</option></select></label>
+      <button type="button" id="zoom-out" aria-label="Alejar">−</button>
+      <button type="button" id="zoom-in" aria-label="Acercar">+</button>
+      <button type="button" id="camera-reset">Centrar vista</button>
+      <label>Iluminación<select id="lighting"><option value="auto">Automática</option><option value="day">Día</option><option value="sunset">Atardecer</option><option value="night">Noche</option></select></label>
+      <label id="tracking-field"><input id="track-cars" type="checkbox" checked> Marcar autos ocultos</label>
+      <small id="camera-help"></small>
+    </div>
+    <div class="city-stage"><span id="light-phase"></span>
+      <canvas id="city" width="1000" height="620" tabindex="0" aria-label="Mapa interactivo de la ciudad de reparto" aria-describedby="camera-help rider-objective"></canvas>
+    </div>
+  </section>
+  <aside class="side" aria-label="Configuración y evaluación">
+    <section class="card dispatch" id="seguimiento" aria-labelledby="dispatch-title">
+      <div class="dispatch-head"><h3 id="dispatch-title">Seguimiento de motos</h3><small id="dispatch-queue"></small></div>
+      <div class="dispatch-list" id="rider-list" role="group" aria-label="Elegir moto para seguir"></div>
+      <div class="policy-key" id="policy-key" aria-label="Colores de las técnicas" hidden></div>
+      <div class="dispatch-detail" id="rider-detail" aria-live="off">
+        <p id="rider-objective"></p><small id="rider-deadline"></small><small id="rider-last"></small>
+      </div>
+      <p class="dispatch-legend" id="route-key"><span><i class="route-key"></i>Tramo en curso</span><span><i class="route-key planned"></i>Tramos del plan actual</span><span><i class="dot" style="--dot:#fbbf24"></i>Destino de entrega</span></p>
+    </section>
+    <section class="card benchmark" aria-labelledby="benchmark-title">
+      <h2 id="benchmark-title">Experimento</h2>
+      <p class="soft">Compara las técnicas con la misma demanda y las mismas condiciones iniciales por semilla.</p>
+      <button id="batch" class="primary">Correr 30 Semillas</button>
+      <button id="readme">Descargar README.md</button>
+      <progress id="progress" value="0" hidden aria-label="Progreso del experimento"></progress>
+      <small id="experiment-status" role="status"></small>
+      <a class="jump" href="#experimento" id="see-results" hidden>Ver comparación ↓</a>
+    </section>
+    <section class="card controls" aria-labelledby="controls-title">
+      <h2 id="controls-title">Escenario</h2>
+      <div class="fields">
+        <label>Semilla<input id="seed" type="number" min="0" max="4294967295" value="42" step="1"></label>
+        <label>Pedidos por min.<input id="rate" type="number" min="0" max="2" value="0.15" step="0.01"></label>
+      </div>
+      <details>
+        <summary>Parámetros de IA</summary>
+        <div class="control-group">
+          <div class="fields">
+            <label>Vecinos KNN (k)<input id="k" type="number" min="1" max="25" value="5" step="1"></label>
+            <label>Clústeres K-Means<input id="clusters" type="number" min="2" max="8" value="3" step="1"></label>
+            <label>Peso ML<input id="weight" type="number" min="0" max="1" value="0.65" step="0.05"></label>
+            <label>Horizonte A*<input id="horizon" type="number" min="1" max="12" value="4" step="1"></label>
+          </div>
+          <small>El horizonte fija cuántos tramos conserva A* y cuánto se adelanta el pronóstico, en minutos.</small>
+        </div>
+      </details>
+      <details><summary>Modelo del agente (PEAS)</summary><dl class="peas" id="peas"></dl></details>
+    </section>
+  </aside>
+  <div class="charts">
+    <section class="card chart-panel"><h2>Pedidos y combustible en vivo</h2><canvas id="live-chart" width="600" height="180" aria-label="Entregas acumuladas y porcentaje de combustible"></canvas></section>
+    <section class="card chart-panel"><h2>Ingreso neto medio por técnica</h2><canvas id="bars" width="600" height="180" aria-label="Comparación del ingreso neto en 30 semillas"></canvas></section>
+  </div>
+</div>
+<section class="card results" id="experimento" aria-labelledby="results-title">
+  <h2 id="results-title">Comparación en 30 semillas</h2>
+  <p class="soft">Puntuación en soles = cobros + propinas − 5,50 × litros consumidos. Se miden 4 motos durante 12 horas por semilla.</p>
+  <div class="result-highlights" id="result-highlights" hidden>
+    <div><small>Mayor ingreso medio</small><b id="lead-score"></b><small id="lead-name"></small></div>
+    <div><small>Margen sobre el segundo puesto</small><b id="lead-gap"></b></div>
+    <div><small>Corridas completas</small><b id="run-count"></b><small>30 por técnica</small></div>
+  </div>
+  <div class="scroll" role="region" aria-label="Tabla comparativa desplazable" tabindex="0"><table>
+    <thead><tr><th scope="col">Técnica</th><th scope="col">Media (S/)</th><th scope="col">Desv. (S/)</th><th scope="col">Cómputo (ms)</th><th scope="col">Mejora vs Base</th><th scope="col">A tiempo</th><th scope="col">Consumo (L)</th><th scope="col">Ahorro (L)</th></tr></thead>
+    <tbody id="results"><tr><td colspan="8">Ejecuta el experimento para ver resultados.</td></tr></tbody>
+  </table></div>
+  <p id="protocol" class="soft"></p>
+  <details class="method"><summary>Validación de tráfico y búsqueda</summary><p id="validation"></p><p id="search-check"></p></details>
+</section>
+<section class="model-lab" id="modelos" aria-labelledby="model-title">
+  <header class="card model-head">
+    <div><h2 id="model-title">Modelos de tráfico</h2><p class="soft">Árbol de regresión y KNN estiman la congestión de 0 a 1 con la hora, el tipo de día y la zona.</p></div>
+    <div class="model-inputs">
+      <label>Profundidad del árbol <output id="depth-display" for="tree-depth">4</output><input id="tree-depth" type="range" min="1" max="16" value="4"></label>
+      <label>Vecinos KNN <output id="lab-k-display" for="lab-k">5</output><input id="lab-k" type="range" min="1" max="25" value="5"></label>
+    </div>
+    <p id="model-split" class="soft"></p><small>Estos ajustes exploran los modelos sin modificar la simulación de reparto.</small>
+  </header>
+  <div class="model-grid">
+    <article class="card model-wide">
+      <div class="model-title-row"><h3>Árbol de decisión</h3><div class="tree-actions"><button id="tree-full" type="button">Ver árbol completo</button><button id="tree-out" type="button" aria-label="Alejar árbol">−</button><button id="tree-in" type="button" aria-label="Acercar árbol">+</button><button id="tree-fit" type="button">Ajustar a la vista</button></div></div>
+      <p class="soft" id="tree-context"></p>
+      <form class="tree-example" id="tree-example">
+        <h4>Prueba una predicción</h4>
+        <div class="tree-inputs">
+          <label>Zona<select id="example-zone"></select></label>
+          <label>Hora<input id="example-hour" type="time" min="08:00" max="20:00" value="18:00" required></label>
+          <label>Tipo de día<select id="example-day"><option value="0">Laborable</option><option value="1">Fin de semana</option></select></label>
+          <div class="tree-example-actions"><button type="submit" class="primary">Trazar predicción</button><button type="button" id="tree-clear">Quitar resaltado</button></div>
+        </div>
+        <div class="tree-answer" id="tree-answer">
+          <output id="tree-result" aria-live="polite"></output>
+          <details open><summary>Pasos hasta la predicción</summary><ol class="tree-steps" id="tree-steps"></ol></details>
+        </div>
+      </form>
+      <p class="model-note" id="tree-help">Verde indica Sí y azul indica No. La ruta de la predicción se resalta en dorado. Selecciona un nodo para leer su regla.</p>
+      <div class="tree-viewport"><canvas id="tree-visual" tabindex="0" aria-label="Diagrama completo del árbol de decisión" aria-describedby="tree-help tree-detail"></canvas></div>
+      <p class="tree-detail tree-rule" id="tree-detail" aria-live="polite"></p>
+    </article>
+    <article class="card chart-panel"><h3>Profundidad y sobreajuste</h3>
+      <canvas id="tree-curve" width="600" height="190" aria-label="MAE de entrenamiento y validación por profundidad"></canvas><p class="model-note" id="tree-note"></p>
+    </article>
+    <article class="card chart-panel"><h3>Error de KNN</h3>
+      <canvas id="knn-curve" width="600" height="190" aria-label="MAE de validación por cantidad de vecinos"></canvas><p class="model-note" id="knn-note"></p>
+    </article>
+    <article class="card"><h3>Árbol vs. KNN</h3><p class="model-note">MAE de congestión. Un error menor indica predicciones más cercanas a lo observado.</p>
+      <div class="scroll" tabindex="0" role="region" aria-label="Comparación de modelos desplazable">
+        <table><thead><tr><th scope="col">Modelo</th><th scope="col">Validación</th><th scope="col">Prueba</th></tr></thead><tbody id="model-compare"></tbody></table>
+      </div>
+      <p id="model-verdict" class="model-note"></p>
+    </article>
+    <article class="card"><h3>Importancia de las variables</h3>
+      <p class="model-note">Porcentaje de la reducción del error cuadrático en los cortes del árbol mostrado.</p>
+      <div id="feature-importance" class="feature-importance"></div>
+    </article>
+    <details class="card model-wide">
+      <summary>Matriz de confusión por nivel de tráfico</summary>
+      <div class="model-title-row"><p class="model-note">Diagnóstico por bandas en prueba: baja &lt; ⅓, media &lt; ⅔ y alta ≥ ⅔. Las bandas coinciden con los umbrales de tiempo por tramo.</p><label>Modelo<select id="matrix-model"><option value="tree">Árbol</option><option value="knn">KNN</option></select></label></div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Matriz de confusión desplazable">
+        <table class="matrix"><thead><tr><th scope="col">Real / predicha</th><th scope="col">Baja</th><th scope="col">Media</th><th scope="col">Alta</th></tr></thead><tbody id="matrix-body"></tbody></table>
+      </div>
+      <p id="matrix-note" class="model-note"></p>
+    </details>
+  </div>
+</section>
+</main>
+<script>
+"use strict";
+// ===== [B0] UTILIDADES =====
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
+const sd = xs => { const avg = mean(xs); return Math.sqrt(mean(xs.map(x => (x - avg) ** 2))); };
+const mae = (actual, predicted) => mean(actual.map((x, i) => Math.abs(x - predicted[i])));
+const fmt = (x, digits = 2) => x.toLocaleString("es-PE", {minimumFractionDigits: digits, maximumFractionDigits: digits});
+const money = x => "S/ " + fmt(x);
+function rng(seed) { // Mulberry32, retomado del simulador de semáforos.
+  return () => {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function poisson(lambda, random) {
+  const limit = Math.exp(-lambda);
+  let product = 1, count = 0;
+  do { product *= random(); count++; } while (product > limit);
+  return count - 1;
+}
+
+// ===== [B1] PEAS =====
+const PEAS = {
+  performance: "Ingreso neto, puntualidad, propinas y ahorro de combustible",
+  environment: "Ciudad de 20 × 20 con calles, semáforos, clientes, tráfico y restaurante",
+  actuators: "Moverse por cuatro direcciones, recoger, entregar y repostar",
+  sensors: "Pedidos, posiciones, tráfico observado, semáforos y combustible"
+};
+const SIZE = 20, CELLS = SIZE * SIZE, START = 480, DURATION = 720, FLEET = 4;
+const TANK = 3, PRICE = 5.5, MAX_BURN = 0.032, LIMIT = 65;
+const TREE_MODE = 6, RANDOM_MODE = 7, SEEDS = 30;
+const MODES = ["Base", "Reflejo", "A*", "KNN", "K-Means", "Híbrido (A* + ML)", "Árbol", "Aleatorio"];
+const modeLabel = index => index===5 ? "Híbrido" : MODES[index];
+const MODE_HELP = [
+  "Escoge pedidos y calles al azar.", "Escoge el pedido más cercano y sigue reglas de giro.",
+  "Planifica la ruta completa con el tráfico observado.", "Escoge el siguiente tramo con el pronóstico KNN.",
+  "Escoge el siguiente tramo con el perfil de congestión de su clúster.", "Planifica con A* usando KNN y K-Means juntos.",
+  "Escoge el siguiente tramo con la congestión que predice el árbol.",
+  "Cada moto sortea una técnica cada 8–14 min simulados, al terminar su tramo en curso."
+];
+const COLORS = ["#a7b6c9", "#4ade80", "#38bdf8", "#9d8cff", "#fbbf24", "#f472b6", "#ff946d", "#55e3cb"];
+
+// ===== [B2] ML · KNN REGRESIÓN Y K-MEANS =====
+// 16 zonas; el generador sintético desplaza los picos según la zona y el tipo de día.
+const ZONES = 16, SLOTS = [480, 540, 600, 660, 720, 780, 840, 900, 960, 1020, 1080, 1140, 1200];
+const TRAIN = [0, 21], VALIDATION = [21, 28], WEEKEND = day => day % 7 >= 5;
+const peak = (minute, center, width) => Math.exp(-(((minute - center) / width) ** 2));
+function traffic(seed, day, minute, zone) {
+  const jitter = rng(seed ^ Math.imul(day + 1, 1597334677) ^ Math.imul((minute / 10 | 0) + 1, 3812015801) ^ Math.imul(zone + 1, 2654435761))();
+  const morning = peak(minute, 535 + (zone % 4) * 24, 78);
+  const lunch = peak(minute, 765 + (zone % 3) * 22, 85);
+  const evening = peak(minute, 1030 + (zone >> 2) * 24, 96);
+  return clamp(0.08 + (zone * 7 % 11) * 0.034 + (WEEKEND(day) ? 0.07 : 0.42) * morning +
+    (WEEKEND(day) ? 0.41 : 0.21) * lunch + 0.35 * evening + (jitter - 0.5) * 0.28, 0, 1);
+}
+function nearestRows(rows, day, minute) {
+  const distance = r => Math.abs(r.minute - minute) / 60 + (r.weekend === WEEKEND(day) ? 0 : 6);
+  return rows.map(r => ({value:r.value,d:distance(r)})).sort((a,b)=>a.d-b.d);
+}
+function knn(rows, day, minute, k) {
+  const near = nearestRows(rows,day,minute).slice(0,k);
+  const weights = near.map(r => 1 / (1 + r.d));
+  return near.reduce((sum, r, i) => sum + r.value * weights[i], 0) / weights.reduce((a, b) => a + b, 0);
+}
+const sqDist = (a, b) => a.reduce((sum, v, i) => sum + (v - b[i]) ** 2, 0);
+function kmeans(profiles, count) {
+  // Inicialización determinista por el punto más lejano; conserva centroides vacíos.
+  let centers = [profiles[0]];
+  while (centers.length < count) {
+    const distances = profiles.map(p => Math.min(...centers.map(c => sqDist(p, c))));
+    centers.push(profiles[distances.indexOf(Math.max(...distances))]);
+  }
+  const assign = () => profiles.map(p => {
+    const d = centers.map(c => sqDist(p, c));
+    return d.indexOf(Math.min(...d));
+  });
+  for (let round = 0; round < 30; round++) {
+    const groups = assign();
+    const next = centers.map((c, i) => {
+      const members = profiles.filter((_, z) => groups[z] === i);
+      return members.length ? c.map((_, j) => mean(members.map(p => p[j]))) : c;
+    });
+    const delta = next.reduce((sum, c, i) => sum + sqDist(c, centers[i]), 0);
+    centers = next;
+    if (delta < 1e-10) break;
+  }
+  return {centers, groups:assign()};
+}
+const profileIndex = (day, minute) => Number(WEEKEND(day)) * 3 + (minute < 660 ? 0 : minute < 930 ? 1 : 2);
+function trainML(p) {
+  const rows = Array.from({length:ZONES}, () => []);
+  for (let day = TRAIN[0]; day < TRAIN[1]; day++) for (const minute of SLOTS) {
+    rows.forEach((zone, z) => zone.push({minute, weekend:WEEKEND(day), band:profileIndex(day, minute), value:traffic(1751, day, minute, z)}));
+  }
+  const profiles = rows.map(zone => Array.from({length:6}, (_, i) => mean(zone.filter(r => r.band === i).map(r => r.value))));
+  const cluster = kmeans(profiles, p.clusters);
+  const typical = rows.map(zone => mean(zone.map(r => r.value)));
+  const cache = new Map();
+  function predict(day, minute) {
+    const slot = clamp(Math.round(minute / 10) * 10, START, 1200);
+    const key = Number(WEEKEND(day)) * 1440 + slot;
+    if (!cache.has(key)) cache.set(key, rows.map(zone => knn(zone, day, slot, p.k)));
+    return cache.get(key);
+  }
+  const grouped = (day, minute) => cluster.groups.map(g => cluster.centers[g][profileIndex(day, minute)]);
+  const actual = [], nearest = [], groupedTest = [], flat = [];
+  for (let day = VALIDATION[0]; day < VALIDATION[1]; day++) for (const minute of SLOTS) {
+    const est = predict(day, minute), group = grouped(day, minute);
+    for (let z = 0; z < ZONES; z++) {
+      actual.push(traffic(1751, day, minute, z));
+      nearest.push(est[z]); groupedTest.push(group[z]); flat.push(typical[z]);
+    }
+  }
+  return {predict, grouped, n:actual.length, errors:[mae(actual, flat), mae(actual, nearest), mae(actual, groupedTest)],
+    sse:profiles.reduce((sum, v, z) => sum + sqDist(v, cluster.centers[cluster.groups[z]]), 0)};
+}
+
+// ===== [B3] ENTORNO / SIMULACIÓN · 1 paso = 1 minuto =====
+const AVENUES = [0, 4, 8, 12, 16, 19];
+const cell = (x, y) => y * SIZE + x;
+const xy = id => [id % SIZE, id / SIZE | 0];
+const street = (x, y) => AVENUES.includes(x) || AVENUES.includes(y);
+const zoneOf = (x, y) => (y / 5 | 0) * 4 + (x / 5 | 0);
+const ZONE = Array.from({length:CELLS}, (_, id) => zoneOf(...xy(id)));
+const HUB = cell(8, 8), DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const LINKS = Array.from({length:CELLS}, (_, id) => {
+  const [x, y] = xy(id);
+  if (!street(x, y)) return [];
+  return DIR.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) =>
+    a >= 0 && b >= 0 && a < SIZE && b < SIZE && street(a, b)).map(([a, b]) => cell(a, b));
+});
+const ROAD = LINKS.map((edges, i) => edges.length ? i : -1).filter(i => i >= 0 && i !== HUB);
+// Los cruces regulados alternan verde por eje, con una fase amarilla antes del cambio.
+const SIGNALS = new Map(AVENUES.slice(1, -1).flatMap((y, j) =>
+  AVENUES.slice(1, -1).filter((_, i) => (i + j) % 3 !== 1).map(x => [cell(x, y), (x + 2*y) % 6])));
+function signalColor(at, horizontal, t) {
+  if (!SIGNALS.has(at)) return "green";
+  const phase = (t + SIGNALS.get(at) + (horizontal ? 0 : 3)) % 6;
+  return phase < 2.5 ? "green" : phase < 3 ? "yellow" : "red";
+}
+const canDepart = (at, next, t) => signalColor(at, Math.abs(next - at) === 1, t) === "green";
+function distancesFrom(start) {
+  const dist = Array(CELLS).fill(Infinity), queue = [start];
+  dist[start] = 0;
+  for (let i = 0; i < queue.length; i++) for (const v of LINKS[queue[i]]) {
+    if (dist[v] === Infinity) { dist[v] = dist[queue[i]] + 1; queue.push(v); }
+  }
+  return dist;
+}
+const HUB_DIST = distancesFrom(HUB);
+const DIST_TO = new Map([[HUB, HUB_DIST], ...ROAD.map(id => [id, distancesFrom(id)])]);
+const minutes = crowd => 1 + Math.floor(crowd * 3);
+const burn = crowd => 0.012 + 0.020 * crowd;
+function scenario(seed, rate) {
+  // Demanda y congestión exógenas, idénticas para todas las técnicas de una semilla.
+  const random = rng(seed ^ 2654435769), day = seed % 7 + 28;
+  let nextOrder = 1;
+  const events = Array.from({length:DURATION}, (_, born) => Array.from({length:poisson(rate, random)}, () => {
+    const at = ROAD[Math.floor(random() * ROAD.length)];
+    return {id:nextOrder++, at, born, due:born + LIMIT, pay:9 + 0.12 * HUB_DIST[at]};
+  }));
+  const trafficByMinute = events.map((_, t) => Array.from({length:ZONES}, (_, z) => traffic(seed, day, START + t, z)));
+  return {seed, day, events, trafficByMinute};
+}
+function simulation(world, mode, p, ml) {
+  const riders = Array.from({length:FLEET}, (_, i) => ({
+    id:i, at:HUB, fuel:TANK, moving:null, heading:parking[i][2], order:null, goal:-1, path:[], blocked:0, previous:-1,
+    activity:{kind:"esperando", target:null}, lastDelivery:null, random:rng(world.seed ^ Math.imul(i + 1, 755517)),
+    policy:-1, nextSwitch:0, policyRandom:rng(world.seed ^ Math.imul(i + 1, 0x9e3779b9))
+  }));
+  const s = {world, mode, p, ml, riders, orders:[], t:0, done:0, ontime:0, expired:0, fuel:0, tip:0, gross:0, expanded:0};
+  for (const r of riders) updateRiderPolicy(s,r);
+  initializeTraffic(s);
+  return s;
+}
+const net = s => s.gross + s.tip - PRICE * s.fuel;
+const observed = s => s.world.trafficByMinute[clamp(s.t - 1, 0, DURATION - 1)];
+function perceive(s, r) {
+  return {at:r.at, fuel:r.fuel, orders:s.orders, crowd:observed(s), order:r.order, minute:START + s.t - 1};
+}
+function act(s, r, action, view) {
+  if (action.kind === "repostar") {
+    r.fuel = TANK; r.activity = {kind:"repostado", target:HUB}; return;
+  }
+  if (action.kind === "recoger") {
+    action.order.owner = r; r.order = action.order; r.activity = {kind:"recogido", target:r.order.at}; return;
+  }
+  if (action.kind === "entregar") {
+    const order = r.order, ontime = s.t <= order.due;
+    s.gross += order.pay;
+    s.tip += ontime ? 2.5 : 0;
+    s.ontime += Number(ontime); s.done++;
+    r.lastDelivery = {id:order.id, ontime};
+    r.activity = {kind:"entregado", target:order.at};
+    order.done = true; r.order = null; r.path = []; return;
+  }
+  let {next, target} = action;
+  if (!LINKS[r.at].includes(next)) return;
+  if (!canDepart(r.at, next, s.t)) { r.activity = {kind:"semaforo", target}; return; }
+  let used = burn(view.crowd[ZONE[next]]);
+  // Se reserva combustible para volver al restaurante por un camino sin desvíos.
+  if (used + HUB_DIST[next] * MAX_BURN > r.fuel + 1e-8) {
+    r.path = []; r.activity = {kind:"reserva", target}; return;
+  }
+  if (!startRiderMotion(s,r,next,view.crowd)) {
+    r.blocked++;
+    const goal=target ?? r.order?.at ?? HUB;
+    const detour=r.blocked<2 ? undefined : detourNeighbors(r.at,goal,r.previous).find(v=>
+      v!==next && canDepart(r.at,v,s.t) && burn(view.crowd[ZONE[v]])+HUB_DIST[v]*MAX_BURN<=r.fuel+1e-8 &&
+      startRiderMotion(s,r,v,view.crowd));
+    if (detour===undefined) {r.activity={kind:"trafico",target};return;}
+    next=detour; used=burn(view.crowd[ZONE[next]]);r.path=[];
+  }
+  r.blocked=0;
+  r.fuel -= used; s.fuel += used;
+  if (r.path[0] === next) r.path.shift();
+  r.activity = {kind:"moviendo", target};
+}
+function step(s) {
+  const arrivals = s.world.events[s.t];
+  if (!arrivals) return;
+  s.t++;
+  settleTraffic(s);
+  for (const order of arrivals) s.orders.push({...order, owner:null, done:false});
+  s.orders = s.orders.filter(o => {
+    if (o.done) return false;
+    if (!o.owner && s.t > o.due + 30) { s.expired++; return false; }
+    return true;
+  });
+  for (const r of s.riders) {
+    if (r.moving) continue;
+    updateRiderPolicy(s,r);
+    const view = perceive(s, r);
+    const action = decide(s, r, view);
+    if (action) act(s, r, action, view);
+    else r.activity = {kind:"esperando", target:null};
+  }
+  advanceTraffic(s);
+}
+
+// ===== [B4] AGENTES BASE, REFLEJO Y UTILIDAD =====
+function updateRiderPolicy(s,r) {
+  let policy=s.mode;
+  if (policy===RANDOM_MODE) {
+    if (s.t<r.nextSwitch) return;
+    const previous=r.policy;
+    const sampled=Math.floor(r.policyRandom()*(RANDOM_MODE-Number(previous>=0)));
+    policy=previous>=0&&sampled>=previous ? sampled+1 : sampled;
+    r.nextSwitch=s.t+8+r.id*2;
+  }
+  if (policy===r.policy) return;
+  // El nuevo conductor conserva el pedido, la posición y el combustible.
+  r.policy=policy;r.goal=-1;r.path=[];
+}
+const manhattan = (a, b) => Math.abs(a % SIZE - b % SIZE) + Math.abs((a / SIZE | 0) - (b / SIZE | 0));
+const randomChoice = (xs, random) => xs[Math.floor(random() * xs.length)];
+const move = (next, target=null) => ({kind:"mover", next, target});
+function reflexNext(at, target) {
+  const [x, y] = xy(at), [tx, ty] = xy(target);
+  if (x === tx && AVENUES.includes(x)) return cell(x, y + Math.sign(ty - y));
+  if (y === ty && AVENUES.includes(y)) return cell(x + Math.sign(tx - x), y);
+  if (AVENUES.includes(x) && AVENUES.includes(y)) {
+    // Si el destino está en una calle vertical, primero alcanzar su columna.
+    return AVENUES.includes(tx) && x !== tx ? cell(x + Math.sign(tx - x), y) : cell(x, y + Math.sign(ty - y));
+  }
+  // En un tramo, ir al cruce cuyo rodeo local sea menor.
+  const vertical = AVENUES.includes(x), current = vertical ? y : x;
+  const before = AVENUES.filter(a => a < current).at(-1), after = AVENUES.find(a => a > current);
+  const first = vertical ? cell(x, before) : cell(before, y);
+  const second = vertical ? cell(x, after) : cell(after, y);
+  const junction = manhattan(at, first) + manhattan(first, target) <= manhattan(at, second) + manhattan(second, target) ? before : after;
+  return vertical ? cell(x, y + Math.sign(junction - y)) : cell(x + Math.sign(junction - x), y);
+}
+function decide(s, r, view) {
+  const {at, fuel, orders, order} = view, {policy}=r;
+  if (order && at === order.at) return {kind:"entregar"};
+  if (at === HUB && fuel < TANK) return {kind:"repostar"};
+  if (at !== HUB && fuel < (HUB_DIST[at] + 2) * MAX_BURN) {
+    r.path = [];
+    return move(LINKS[at].find(v => HUB_DIST[v] < HUB_DIST[at]), HUB);
+  }
+  if (at === HUB && !order) {
+    const free = orders.filter(o => !o.owner && !o.done);
+    if (free.length) {
+      const chosen = policy === 0 ? randomChoice(free, r.random) : chooseOrder(s, free, view, policy);
+      return {kind:"recoger", order:chosen};
+    }
+  }
+  if (policy === 0) return move(randomChoice(LINKS[at], r.random));
+  const goal = order ? order.at : HUB;
+  if (at === goal) return null;
+  if (policy === 1) return move(reflexNext(at, goal), goal);
+  if (policy === 3 || policy === 4 || policy === TREE_MODE) return move(learnedNext(s, view, goal, policy), goal);
+  if (goal !== r.goal || !r.path.length) {
+    const crowds = routeTraffic(s, view, policy);
+    const route = astar(at, goal, (v,u) => roadCost(crowds[ZONE[v]], u));
+    s.expanded += route.expanded;
+    r.goal = goal; r.path = route.path.slice(0, s.p.horizon);
+  }
+  return move(r.path[0], goal);
+}
+function chooseOrder(s, free, view, policy) {
+  if (policy === 1) return free.reduce((a, b) => HUB_DIST[b.at] < HUB_DIST[a.at] ? b : a);
+  const crowds = routeTraffic(s, view, policy);
+  const utility = o => {
+    const crowd = (crowds[ZONE[HUB]] + crowds[ZONE[o.at]]) / 2, distance = HUB_DIST[o.at];
+    const eta = distance * minutes(crowd);
+    const tip = s.t + eta <= o.due ? 2.5 : 0;
+    return (o.pay + tip - 2 * distance * burn(crowd) * PRICE) / (1 + 2 * eta);
+  };
+  return free.reduce((a, b) => utility(b) > utility(a) ? b : a);
+}
+
+// ===== [B5] BÚSQUEDA A* =====
+// f = g + h. Manhattan es admisible y consistente: cada paso cuesta al menos 1.
+function astar(start, goal, cost) {
+  const g = Array(CELLS).fill(Infinity), parent = Array(CELLS).fill(-1), open = new Set([start]);
+  g[start] = 0;
+  let expanded = 0;
+  while (open.size) {
+    let u = -1, best = Infinity, bestH = Infinity;
+    for (const v of open) {
+      const h = manhattan(v, goal), f = g[v] + h;
+      if (f < best || (f === best && h < bestH)) { u = v; best = f; bestH = h; }
+    }
+    open.delete(u); expanded++;
+    if (u === goal) {
+      const path = [];
+      for (let v = goal; v !== start; v = parent[v]) path.push(v);
+      return {path:path.reverse(), expanded};
+    }
+    for (const v of LINKS[u]) {
+      const next = g[u] + cost(v, u);
+      if (next < g[v]) { g[v] = next; parent[v] = u; open.add(v); }
+    }
+  }
+  return {path:[], expanded};
+}
+function bfsCheck(start, goal) {
+  const queue = [start], depth = Array(CELLS).fill(-1);
+  depth[start] = 0;
+  for (let i = 0; i < queue.length; i++) {
+    const u = queue[i];
+    if (u === goal) return {length:depth[u], expanded:i + 1};
+    for (const v of LINKS[u]) if (depth[v] === -1) { depth[v] = depth[u] + 1; queue.push(v); }
+  }
+  return {length:Infinity, expanded:queue.length};
+}
+
+// ===== [B6] KNN Y K-MEANS INDEPENDIENTES · HÍBRIDO ML + A* =====
+const roadCost = (crowd, at) => minutes(crowd) + burn(crowd) * 1.5 + (SIGNALS.has(at) ? .75 : 0);
+function learnedNext(s, view, goal, policy) {
+  // Las técnicas independientes eligen un vecino que acerca al destino.
+  const {at} = view, remaining = DIST_TO.get(goal), crowds = routeTraffic(s, view, policy);
+  const options = LINKS[at].filter(v => remaining[v] < remaining[at]);
+  const cost = v => roadCost(crowds[ZONE[v]], at) + (canDepart(at, v, s.t) ? 0 : .5);
+  return options.reduce((best,v) => cost(v) < cost(best) ? v : best);
+}
+function routeTraffic(s, view, policy) {
+  if (policy < 3 || !s.p.weight) return view.crowd;
+  const minute = view.minute + s.p.horizon, day = s.world.day;
+  const kn = policy===3||policy===5 ? s.ml.predict(day, minute) : null;
+  const km = policy===4||policy===5 ? s.ml.grouped(day, minute) : null;
+  const tree = policy===TREE_MODE ? s.ml.tree(day,minute) : null;
+  return view.crowd.map((value, z) => {
+    const prediction = kn && km ? 0.7 * kn[z] + 0.3 * km[z] : (kn || km || tree)[z];
+    return (1 - s.p.weight) * value + s.p.weight * prediction;
+  });
+}
+
+// ===== [B7] EXPERIMENTOS · 30 semillas pareadas =====
+let results = null, busy = false;
+async function runAll() {
+  if (busy) return;
+  busy = true;
+  const p = parameters(), ml = model;
+  if (running) setLiveStatus("Simulación en pausa.","paused");
+  pause();
+  const controls = document.querySelectorAll(".controls input,.labbar select,.labbar button,.benchmark button");
+  controls.forEach(el => { el.disabled = true; });
+  const progress = $("progress");
+  progress.max=SEEDS*MODES.length;progress.hidden = false; progress.value = 0;
+  $("experiment-status").textContent = "Preparando el experimento.";
+  const samples = MODES.map(() => []);
+  try {
+    for (let n = 0; n < SEEDS; n++) {
+      const world = scenario((p.seed + n) >>> 0, p.rate);
+      for (let i = 0; i < MODES.length; i++) {
+        const mode = (n + i) % MODES.length; // Rota el orden de medición entre semillas.
+        const s = simulation(world, mode, p, ml), start = performance.now();
+        while (s.t < DURATION) step(s);
+        const ms = performance.now() - start;
+        samples[mode].push({score:net(s), ms, fuel:s.fuel, ontime:s.ontime, expanded:s.expanded});
+        progress.value++;
+      }
+      $("experiment-status").textContent = (n + 1) + " de "+SEEDS+" semillas completadas.";
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    results = {p, runs:samples.reduce((sum,data)=>sum+data.length,0), rows:samples.map(data => {
+      const scores = data.map(row => row.score);
+      return {score:mean(scores), sd:sd(scores), ms:mean(data.map(x => x.ms)),
+        fuel:mean(data.map(x => x.fuel)), ontime:mean(data.map(x => x.ontime)), expanded:mean(data.map(x => x.expanded))};
+    })};
+    showResults();
+    $("experiment-status").textContent = results.runs + " corridas completadas.";
+  } catch (err) {
+    $("experiment-status").textContent = "El experimento se interrumpió. Puedes volver a ejecutarlo.";
+    console.error(err);
+  } finally {
+    busy = false; progress.hidden = true;
+    controls.forEach(el => { el.disabled = false; });
+    $("step-once").disabled = live.t===DURATION;
+  }
+}
+
+// ===== [B8] UI · CONTROLES, RESULTADOS Y README =====
+const attrs = {seed:[0, 4294967295, 42], rate:[0, 2, .15], k:[1, 25, 5], clusters:[2, 8, 3], weight:[0, 1, .65], horizon:[1, 12, 4]};
+function parameters() {
+  return Object.fromEntries(Object.entries(attrs).map(([id, [min, max, initial]]) => {
+    const el = $(id), value = clamp(Number.isFinite(el.valueAsNumber) ? el.valueAsNumber : initial, min, max);
+    return [id, el.step === "1" ? Math.round(value) : value];
+  }));
+}
+const improvement = (score, base) => base === 0 ? "—" : fmt(100 * (score - base) / Math.abs(base), 1) + " %";
+function showResults() {
+  const body = $("results");
+  $("result-highlights").hidden = $("see-results").hidden = !results;
+  if (!results) {
+    body.innerHTML = '<tr><td colspan="8">Ejecuta el experimento para ver resultados.</td></tr>';
+    $("protocol").textContent = "";
+    drawBars([]);
+    return;
+  }
+  const {rows, p} = results, base = rows[0], best = Math.max(...rows.map(r => r.score));
+  const ranked = rows.map((r,i)=>({score:r.score, name:MODES[i]})).sort((a,b)=>b.score-a.score);
+  const tied = ranked.filter(r=>r.score===best), margin = best-ranked[1].score;
+  $("lead-score").textContent = money(best);
+  $("lead-name").textContent = tied.length===1 ? ranked[0].name : "Empate entre "+tied.length+" técnicas";
+  $("lead-gap").textContent = margin===0 ? "Empate" : margin<.01 ? "Menos de "+money(.01) : money(margin);
+  $("run-count").textContent = results.runs;
+  body.replaceChildren(...rows.map((r, i) => {
+    const tr = document.createElement("tr");
+    if (r.score === best) tr.className = "best";
+    const fields = [MODES[i], fmt(r.score), fmt(r.sd), fmt(r.ms, 3), improvement(r.score, base.score),
+      fmt(r.ontime, 1), fmt(r.fuel), fmt(base.fuel - r.fuel)];
+    fields.forEach((value, j) => {
+      const td = document.createElement(j ? "td" : "th");
+      if (!j) td.scope = "row";
+      td.textContent = value; tr.append(td);
+    });
+    return tr;
+  }));
+  $("protocol").textContent = "Semilla inicial " + p.seed + " · λ " + p.rate + " · k " + p.k + " · clústeres " +
+    p.clusters + " · peso " + p.weight + " · horizonte " + p.horizon + " · 30 corridas por técnica. " +
+    "Cómputo medio por corrida; excluye la preparación común y el dibujo. Mejor puntuación en verde.";
+  drawBars(rows.map(r => r.score));
+}
+function readme() {
+  const p = results?.p || parameters(), rows = results?.rows;
+  const table = rows ? ["| Técnica | Ingreso neto medio (S/) | Cómputo (ms) | Corridas |",
+    "|---|---:|---:|---:|", ...rows.map((r, i) => "| " + MODES[i] + " | " + r.score.toFixed(2) +
+    " | " + r.ms.toFixed(3) + " | 30 |")].join("\n") : "Resultados pendientes. Ejecuta «Correr 30 Semillas» y descarga de nuevo.";
+  const text = [
+    "# Ruta urbana — Equipo [número]",
+    "**Problema.** Los restaurantes con reparto propio pierden tiempo, propinas y combustible al asignar pedidos y escoger rutas.",
+    "**Base y técnicas.** Base aleatoria, Reflejo, A*, KNN, K-Means, Híbrido, Árbol y Aleatorio. En Aleatorio cada moto sortea una de las siete políticas al terminar un tramo cuando vence su turno de 8 a 14 minutos.",
+    "**Evaluación.** 30 corridas pareadas por técnica. Cada corrida simula 720 minutos con 4 motos y el mismo tráfico inicial. Los vehículos esperan o toman un desvío si su trayectoria se cruza con otra. Ingreso neto = cobros + propinas − 5,50 × litros. Semilla inicial " + p.seed +
+      ", λ=" + p.rate + ", k=" + p.k + ", clústeres=" + p.clusters + ", peso ML=" + p.weight + ", horizonte=" + p.horizon + ".",
+    table,
+    "**Validación del pronóstico en vivo.** Datos sintéticos. Entrenamiento en los días 0–20 y validación en los días 21–27. " + $("validation").textContent,
+    "**Modelos de tráfico.** Árbol y KNN se ajustan por separado con los días 21–27 como validación y se comparan por MAE en los días 28–34. La profundidad elegida fue " + modelLab.bestDepth + " y k = " + modelLab.bestK + ".",
+    "**Ejecución.** Abre index.html en un navegador. Elige una moto y usa «Avanzar 1 minuto» para explicar su ruta y sus decisiones. Enlace público: " + (/^https?:$/.test(location.protocol) ? location.origin+location.pathname : "[URL de GitHub Pages]") + ".",
+    "**Uso de IA.** Codex adaptó la proyección, los prismas y la estructura de la referencia. Generó el entorno de reparto, las políticas, el ML, los experimentos, los semáforos, las cámaras y la iluminación. Cambios y verificaciones del equipo: [completar con trabajo realizado].",
+    "**Roles.** [Integrante, aporte y enlace a sus commits]."
+  ].join("\n\n") + "\n";
+  const url = URL.createObjectURL(new Blob([text], {type:"text/markdown;charset=utf-8"}));
+  const link = document.createElement("a");
+  link.href = url; link.download = "README.md"; document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Seguimiento de la flota. El panel lee el estado de la simulación en vivo.
+const orderCode = id => "P"+String(id).padStart(3,"0");
+const coordinates = id => "("+xy(id).join(", ")+")";
+const timeOfDay = m => String(m/60|0).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+const activityNames = {
+  esperando:"Esperando pedido", recogido:"Pedido recogido", semaforo:"Espera en semáforo", trafico:"Cede el paso",
+  reserva:"Verifica combustible", repostado:"Repostaje completado", entregado:"Entrega completada"
+};
+function trackingState(r) {
+  const {kind,target} = r.activity, {order} = r;
+  const home = target === HUB && kind !== "repostado";
+  const status = activityNames[kind] || (home ? (order ? "Va a repostar" : "Vuelve al restaurante") :
+    target === null ? "Recorrido aleatorio" : "En reparto");
+  const delivery = order ? "Cliente "+coordinates(order.at) : "";
+  const objective = home ? (order ? "Restaurante para repostar" : "Restaurante") :
+    delivery || (kind==="moviendo" || kind==="semaforo" ? "Recorrido sin destino fijo" : "");
+  return {status, objective, delivery, home};
+}
+let riderCards;
+function setupDispatch() {
+  for(let i=0;i<RANDOM_MODE;i++){
+    const entry=document.createElement("span"), dot=document.createElement("i");
+    dot.className="dot";dot.style.setProperty("--dot",COLORS[i]);
+    entry.append(dot,modeLabel(i));$("policy-key").append(entry);
+  }
+  riderCards = Array.from({length:FLEET}, (_, i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.innerHTML = '<span class="rider-card-top"><b>M'+(i+1)+'</b><span class="rider-order"></span></span><span class="rider-policy"></span><small></small>';
+    button.onclick = () => selectRider(i);
+    $("rider-list").append(button);
+    return {button, order:button.querySelector(".rider-order"), policy:button.querySelector(".rider-policy"), status:button.querySelector("small")};
+  });
+}
+function selectRider(i) {
+  camera.pilot = i;
+  $("pilot").value = i;
+  refreshDispatch();
+  drawCity(live,lastAlpha);
+}
+function refreshDispatch() {
+  const picked = live.riders.filter(r=>r.order).length, waiting = live.orders.filter(o=>!o.owner&&!o.done).length;
+  $("dispatch-queue").textContent = waiting+" por recoger · "+picked+" a bordo";
+  $("policy-key").hidden=live.mode!==RANDOM_MODE;
+  live.riders.forEach((r,i) => {
+    const card = riderCards[i];
+    card.button.setAttribute("aria-pressed",String(camera.pilot===i));
+    card.button.style.setProperty("--bike",COLORS[r.policy]);
+    card.policy.textContent=modeLabel(r.policy);
+    card.order.textContent = r.order ? "Pedido "+orderCode(r.order.id) : "Sin pedido";
+    card.order.classList.toggle("loaded",Boolean(r.order));
+    card.status.textContent = trackingState(r).status;
+  });
+  const r = live.riders[camera.pilot], {status,objective,delivery,home} = trackingState(r);
+  const remaining = r.order ? r.order.due-live.t : null;
+  $("rider-objective").textContent = "M"+(camera.pilot+1)+" · "+(objective ? "Destino: "+objective : status)+
+    (home && delivery ? " · Luego, "+delivery : "");
+  $("rider-deadline").textContent = (r.order ? orderCode(r.order.id)+" · Plazo "+timeOfDay(START+r.order.due)+
+    (remaining>=0 ? " ("+remaining+" min restantes)" : " ("+(-remaining)+" min tarde)")+" · " : "")+
+    "Combustible "+Math.round(r.fuel/TANK*100)+" %";
+  $("rider-last").textContent = r.lastDelivery ? "Última entrega: "+orderCode(r.lastDelivery.id)+
+    (r.lastDelivery.ontime ? " a tiempo" : " con retraso") : "";
+  $("route-key").hidden = camera.mode==="pov";
+}
+
+// ===== [B9] ESCENA 2.5D · CÁMARA, CIUDAD Y ENTIDADES =====
+const WW = 1000, WH = 620, SCL = .86, ZK = .9, TILE = 28, HALF = (SIZE - 1) * TILE / 2;
+const iso = (x, y, z) => [WW / 2 + (x - y) * .866 * SCL, WH / 2 + 16 + (x + y) * .5 * SCL - z * ZK];
+const worldPoint = id => xy(id).map(v => v * TILE - HALF);
+const axis = AVENUES.map(v => v * TILE - HALF), pad = HALF + 14, NEAR = 5;
+const camera = {mode:"iso", yaw:0, pitch:.7, zoom:1, x:0, y:0, pilot:0};
+let view, drag, lastAlpha = 0, sceneWidth = WW;
+const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const lerp = (a,b,t) => a+(b-a)*t;
+const riderLabels = [[-23,-6],[-23,-29],[23,-29],[23,-6]];
+const parking = [[-21,15.5,0],[15.5,20,-Math.PI/2],[32,-15.5,Math.PI],[15.5,-26,Math.PI/2]];
+const turn = (from,to,t) => from + Math.atan2(Math.sin(to-from),Math.cos(to-from))*t;
+function streetPoint(id, heading, i) {
+  const [x,y] = worldPoint(id);
+  if (id === HUB) return [x+parking[i][0],y+parking[i][1]];
+  const lane = 4.9+i*.65;
+  return [x+Math.sin(heading)*lane,y-Math.cos(heading)*lane];
+}
+function curvePoint([x,y], [a,b], from, to, t) {
+  const d = Math.hypot(a-x,b-y)*.24, u = 1-t;
+  return [
+    x*u*u*u + (x+Math.cos(from)*d)*3*u*u*t + (a-Math.cos(to)*d)*3*u*t*t + a*t*t*t,
+    y*u*u*u + (y+Math.sin(from)*d)*3*u*u*t + (b-Math.sin(to)*d)*3*u*t*t + b*t*t*t
+  ];
+}
+function pose(r,t) {
+  return travelPose(r,t);
+}
+function makeView(riders) {
+  const {mode, yaw, pitch, zoom} = camera, cx = sceneWidth/2 + camera.x, cy = WH/2 + camera.y - (mode==="3d"?86:0);
+  if (mode === "2d") return {
+    point: ([x,y]) => [cx+x*.88*zoom,cy+y*.88*zoom],
+    depth: () => 0, faces: () => false
+  };
+  if (mode === "iso") {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    return {
+      point: ([x,y,z]) => {
+        const [a,b] = iso(x*c+y*s,-x*s+y*c,z);
+        return [cx+(a-WW/2)*zoom,cy+(b-WH/2)*zoom];
+      },
+      depth: (x,y) => -(x*c+y*s-x*s+y*c),
+      sight: () => ({direction:[c-s,c+s,SCL/ZK],limit:Infinity}),
+      faces: (nx,ny) => nx*(c-s)+ny*(c+s) > .001
+    };
+  }
+  const driver = riders[camera.pilot];
+  const heading = mode === "pov" ? driver.heading : yaw+5*Math.PI/4;
+  const tilt = mode === "pov" ? -.08 : -pitch;
+  const hx = Math.cos(heading), hy = Math.sin(heading), cp = Math.cos(tilt), sp = Math.sin(tilt);
+  const f = [hx*cp,hy*cp,sp], right = [-hy,hx,0], up = [-hx*sp,-hy*sp,cp];
+  const eye = mode === "pov" ? [driver.x+hx*3.5,driver.y+hy*3.5,14] : f.map(v => -v*820);
+  const focal = (mode === "pov" ? Math.min(528,sceneWidth*.76) : 765) * zoom;
+  const toView = ([x,y,z]) => {
+    const p = [x-eye[0],y-eye[1],z-eye[2]];
+    return [dot(p,right),dot(p,up),dot(p,f)];
+  };
+  const screen = ([x,y,z]) => [cx+focal*x/z,cy-focal*y/z];
+  return {toView, screen, point:p => {
+    const q = toView(p);
+    return q[2] >= NEAR ? screen(q) : null;
+  }, depth:(x,y) => toView([x,y,0])[2],
+    sight: p => ({direction:eye.map((n,i)=>n-p[i]),limit:1}),
+    faces:(nx,ny,x,y) => (eye[0]-x)*nx+(eye[1]-y)*ny > .001};
+}
+function poly(ctx, points, fill, edge) {
+  if (points.length < 3 || points.every(p => p[0]<0) || points.every(p => p[0]>sceneWidth) ||
+      points.every(p => p[1]<0) || points.every(p => p[1]>WH)) return;
+  ctx.beginPath();
+  points.forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = .7; ctx.stroke(); }
+}
+function surface(ctx, world, fill, edge) {
+  if (!view.toView) { poly(ctx,world.map(view.point),fill,edge); return; }
+  // Recorta las caras que cruzan el plano cercano antes de dividir por profundidad.
+  const points = world.map(view.toView), clipped = [];
+  for (let i=0; i<points.length; i++) {
+    const a = points[i], b = points[(i+1)%points.length];
+    if (a[2]>=NEAR) clipped.push(a);
+    if ((a[2]>=NEAR)!==(b[2]>=NEAR)) {
+      const t = (NEAR-a[2])/(b[2]-a[2]);
+      clipped.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t),NEAR]);
+    }
+  }
+  poly(ctx,clipped.map(view.screen),fill,edge);
+}
+const SKY = [
+  {time:480,top:"#79aac7",base:"#1c3554",ambient:.92,night:0,warm:.07},
+  {time:760,top:"#9ac9de",base:"#27496a",ambient:1,night:0,warm:0},
+  {time:990,top:"#648ea9",base:"#233b61",ambient:.92,night:0,warm:.1},
+  {time:1080,top:"#d18a83",base:"#221c42",ambient:.68,night:.36,warm:.38},
+  {time:1160,top:"#18284e",base:"#080f20",ambient:.4,night:1,warm:.03},
+  {time:1200,top:"#162343",base:"#070e1b",ambient:.38,night:1,warm:0}
+];
+const rgbOf = hex => {
+  const n=parseInt(hex.slice(1),16);
+  return [n>>16,n>>8&255,n&255];
+};
+const cssRGB = rgb => "rgb("+rgb.map(n=>clamp(Math.round(n),0,255)).join(",")+")";
+const mixColor = (a,b,t) => cssRGB(rgbOf(a).map((n,i)=>lerp(n,rgbOf(b)[i],t)));
+let sceneLighting, lightingKey, lightingMode="auto";
+const litPalette=new Map();
+function refreshLighting(minute) {
+  const preset={day:760,sunset:1087,night:1190}[lightingMode];
+  const slot=preset ?? clamp(Math.floor(minute/3)*3,480,1200);
+  if (slot===lightingKey) return;
+  lightingKey=slot;litPalette.clear();
+  const j=SKY.findIndex((s,i)=>i>0 && slot<=s.time), a=SKY[j-1], b=SKY[j], t=(slot-a.time)/(b.time-a.time);
+  const angle=lerp(-.9,2.2,(slot-480)/720);
+  sceneLighting={
+    ambient:lerp(a.ambient,b.ambient,t), night:lerp(a.night,b.night,t), warm:lerp(a.warm,b.warm,t),
+    top:mixColor(a.top,b.top,t), base:mixColor(a.base,b.base,t), sx:Math.cos(angle), sy:Math.sin(angle)
+  };
+  const phase=slot>=1140?"Noche":slot>=1020?"Atardecer":"Día";
+  $("light-phase").textContent=phase;
+  const stage=$("city").parentElement;
+  stage.style.background="linear-gradient("+sceneLighting.top+","+sceneLighting.base+")";
+}
+function shade(hex, factor=1) {
+  const tint=Math.round(factor*32), key=hex+":"+tint;
+  if (!litPalette.has(key)) {
+    const {ambient,night,warm}=sceneLighting, f=tint/32;
+    const [r,g,b]=rgbOf(hex);
+    litPalette.set(key,cssRGB([r*f*ambient*(1+warm*.45),g*f*ambient*(1+warm*.08)+night*7,b*f*(ambient+night*.16)*(1-warm*.18)+night*13]));
+  }
+  return litPalette.get(key);
+}
+function faceLight(nx,ny) {
+  const {sx,sy,night}=sceneLighting;
+  return .64+.31*Math.max(0,-nx*sx-ny*sy)+night*.12;
+}
+function bevel(ctx,x,y,length,width,z0,z1,angle,col,taper=.76) {
+  const a=length/2,b=width/2, inset=Math.min(a,b)*.33, c=Math.cos(angle), s=Math.sin(angle);
+  const outline=[[a,-b+inset],[a,b-inset],[a-inset,b],[-a+inset,b],[-a,b-inset],[-a,-b+inset],[-a+inset,-b],[a-inset,-b]];
+  const ring=(z,f)=>outline.map(([u,v])=>[x+(u*c-v*s)*f,y+(u*s+v*c)*f,z]);
+  const low=ring(z0,1), high=ring(z1,taper);
+  for(let i=0;i<low.length;i++){
+    const j=(i+1)%low.length, [u,v]=low[i],nx=low[j][1]-v,ny=u-low[j][0], d=Math.hypot(nx,ny);
+    if(view.faces(nx,ny,u,v) || camera.mode==="2d")surface(ctx,[low[i],low[j],high[j],high[i]],shade(col,faceLight(nx/d,ny/d)));
+  }
+  surface(ctx,high,shade(col,1.13),"rgba(8,18,28,.36)");
+}
+const tile = (x,y,w,h,z) => [[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]];
+function prism(ctx, x, y, length, width, z0, z1, angle, col, floors = 0) {
+  const c = Math.cos(angle), s = Math.sin(angle), a = length/2, b = width/2;
+  const corners = [[a,-b],[a,b],[-a,b],[-a,-b]].map(([u,v]) => [x+u*c-v*s,y+u*s+v*c]);
+  const normals = [[c,s],[-s,c],[-c,-s],[s,-c]], edge = "rgba(5,12,20,.38)";
+  for (let i=0;i<4;i++) {
+    const [nx,ny] = normals[i], [ax,ay] = corners[i], [bx,by] = corners[(i+1)%4];
+    if (!view.faces(nx,ny,ax,ay)) continue;
+    surface(ctx,[[ax,ay,z0],[bx,by,z0],[bx,by,z1],[ax,ay,z1]],shade(col,faceLight(nx,ny)),edge);
+    for (let f=0;f<floors;f++) {
+      const h = z0+(z1-z0)*(f+.45)/floors, count=Math.hypot(bx-ax,by-ay)>31?3:2;
+      const window = (t,z) => [lerp(ax,bx,t),lerp(ay,by,t),z];
+      for(let panel=0;panel<count;panel++){
+        const left=(panel+.16)/count, right=(panel+.84)/count, size=Math.min(4.1,(z1-z0)/floors*.48);
+        const lit=((Math.abs((x*11+y*17)|0)+i*7+f*3+panel*5)%11)<7;
+        const glass=lit&&sceneLighting.night>.03?"rgba(255,202,122,"+(.18+.71*sceneLighting.night)+")":shade("#426780",.61);
+        surface(ctx,[window(left,h),window(right,h),window(right,h+size),window(left,h+size)],glass,"#10223666");
+      }
+    }
+  }
+  surface(ctx,corners.map(([a,b])=>[a,b,z1]),shade(col,1.14),edge);
+}
+function cameraControls() {
+  const canvas = $("city"), buttons = [...document.querySelectorAll("[data-view]")];
+  const render = () => drawCity(live,lastAlpha);
+  function resetCamera() {
+    Object.assign(camera,{yaw:0,pitch:.7,zoom:1,x:0,y:0});
+    render();
+  }
+  function changeZoom(factor) {
+    camera.zoom = clamp(camera.zoom*factor,.55,3.2);
+    render();
+  }
+  function selectMode(mode) {
+    camera.mode = mode;
+    canvas.dataset.view = mode;
+    buttons.forEach(b => b.setAttribute("aria-pressed",String(b.dataset.view===mode)));
+    $("pilot-field").hidden = mode!=="pov";
+    $("tracking-field").hidden = mode==="pov" || mode==="2d";
+    $("camera-help").textContent = mode==="2d" ? "Arrastra o usa las flechas para desplazar el mapa. Rueda o +/− para zoom." :
+      mode==="pov" ? "La cámara sigue el rumbo y los giros de la moto. Rueda o +/− para zoom." :
+      "Arrastra o usa las flechas para girar. Con Mayús desplazas el mapa. Rueda o +/− para zoom.";
+    refreshDispatch();
+    resetCamera();
+  }
+  function moveCamera(dx,dy,pan) {
+    if (camera.mode==="pov") return;
+    if (camera.mode==="2d" || pan) { camera.x += dx; camera.y += dy; }
+    else {
+      camera.yaw = (camera.yaw+dx*.009)%(2*Math.PI);
+      if (camera.mode==="3d") camera.pitch = clamp(camera.pitch-dy*.007,.2,1.35);
+    }
+    render();
+  }
+  buttons.forEach(b => b.onclick = () => selectMode(b.dataset.view));
+  $("pilot").onchange = e => selectRider(Number(e.target.value));
+  $("track-cars").onchange = render;
+  $("lighting").onchange = e => {lightingMode=e.target.value;lightingKey=undefined;render();};
+  $("zoom-in").onclick = () => changeZoom(1.2);
+  $("zoom-out").onclick = () => changeZoom(1/1.2);
+  $("camera-reset").onclick = resetCamera;
+  canvas.addEventListener("wheel",e => { e.preventDefault(); changeZoom(Math.exp(-clamp(e.deltaY,-250,250)*.002)); },{passive:false});
+  canvas.addEventListener("contextmenu",e => e.preventDefault());
+  canvas.addEventListener("pointerdown",e => {
+    if (camera.mode==="pov" || drag || (e.button!==0 && e.button!==2)) return;
+    canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(e.pointerId);
+    drag = {id:e.pointerId,x:e.clientX,y:e.clientY,pan:e.button===2};
+  });
+  canvas.addEventListener("pointermove",e => {
+    if (!drag || drag.id!==e.pointerId) return;
+    const scale = WW/canvas.getBoundingClientRect().width;
+    moveCamera((e.clientX-drag.x)*scale,(e.clientY-drag.y)*scale,drag.pan||e.shiftKey);
+    drag.x = e.clientX; drag.y = e.clientY;
+  });
+  canvas.addEventListener("lostpointercapture",e => { if (drag?.id===e.pointerId) drag = null; });
+  canvas.addEventListener("keydown",e => {
+    const directions = {ArrowLeft:[-18,0],ArrowRight:[18,0],ArrowUp:[0,-18],ArrowDown:[0,18]};
+    if (directions[e.key] && camera.mode!=="pov") moveCamera(...directions[e.key],e.shiftKey);
+    else if (e.key==="+" || e.key==="=") changeZoom(1.2);
+    else if (e.key==="-" || e.key==="−") changeZoom(1/1.2);
+    else if (e.key==="Home") resetCamera();
+    else return;
+    e.preventDefault();
+  });
+  selectMode("iso");
+}
+
+const ground = [], scenery = [], vehicles = [], buildings = [], lamps = [];
+const patch = (x,y,w,h,color,z=.15) => ground.push({points:tile(x,y,w,h,z),color});
+const block = (x,y,paint) => scenery.push({x,y,paint});
+function building(x,y,w,h,z,paint) {
+  buildings.push({min:[x-w/2,y-h/2,0],max:[x+w/2,y+h/2,z]});
+  block(x,y,paint);
+}
+function hidesVehicle({x,y}) {
+  const p = [x,y,7], {direction,limit} = view.sight(p);
+  return buildings.some(({min,max})=>{
+    let lo=1e-7, hi=limit;
+    for (let i=0;i<3;i++) {
+      if (Math.abs(direction[i])<1e-8) {
+        if (p[i]<min[i] || p[i]>max[i]) return false;
+        continue;
+      }
+      const a=(min[i]-p[i])/direction[i], b=(max[i]-p[i])/direction[i];
+      lo=Math.max(lo,Math.min(a,b)); hi=Math.min(hi,Math.max(a,b));
+      if (lo>=hi) return false;
+    }
+    return true;
+  });
+}
+function tree(ctx,x,y) {
+  prism(ctx,x,y,3,3,0,12,0,"#897057");
+  bevel(ctx,x,y,18,17,8,20,Math.PI/7,"#32775b",.89);
+  bevel(ctx,x-1,y+1,14,13,17,27,Math.PI/7,"#5aab7c",.43);
+}
+function pool(ctx,x,y,radius,color) {
+  const points=Array.from({length:12},(_,i)=>{
+    const a=i*Math.PI/6;
+    return [x+radius*Math.cos(a),y+radius*Math.sin(a),.22];
+  });
+  surface(ctx,points,color);
+}
+function streetLamp(ctx,x,y) {
+  prism(ctx,x,y,1.7,1.7,0,16,0,"#7189a0");
+  prism(ctx,x,y,6,2.7,15,17,0,"#60778b");
+  const p=view.point([x,y,17]);
+  if (sceneLighting.night>.02 && p) lampGlow(ctx,p,1.4,sceneLighting.night,"#ffe5a0");
+}
+function lampGlow(ctx,[x,y],size,power,color) {
+  if (x<0||x>sceneWidth||y<0||y>WH)return;
+  const glow=ctx.createRadialGradient(x,y,0,x,y,size*4.8);
+  glow.addColorStop(0,color);glow.addColorStop(1,"transparent");
+  ctx.save();ctx.globalAlpha=clamp(power*.42,0,1);ctx.fillStyle=glow;
+  ctx.fillRect(x-size*5,y-size*5,size*10,size*10);ctx.restore();
+  ctx.beginPath();ctx.arc(x,y,size,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+}
+function buildingShadow(ctx,{min,max}) {
+  const {sx,sy,ambient,night}=sceneLighting, spread=lerp(.72,.26,ambient)*(1-night*.74);
+  const dx=sx*max[2]*spread,dy=sy*max[2]*spread, z=.24;
+  const [u,v]=dx<0?[max[0],min[0]]:[min[0],max[0]];
+  const [a,b]=dy<0?[max[1],min[1]]:[min[1],max[1]];
+  const swept=[[u,a],[v,a],[v+dx,a+dy],[v+dx,b+dy],[u+dx,b+dy],[u,b]];
+  surface(ctx,swept.map(([x,y])=>[clamp(x,-pad,pad),clamp(y,-pad,pad),z]),"rgba(6,15,31,"+(.32-night*.11)+")");
+}
+function vehicleShadow(ctx,x,y,heading,length,width) {
+  const c=Math.cos(heading),s=Math.sin(heading), {sx,sy,night}=sceneLighting;
+  const points=Array.from({length:8},(_,i)=>{
+    const angle=i*Math.PI/4, u=Math.cos(angle)*length*.61, v=Math.sin(angle)*width*.66;
+    return [x+u*c-v*s+sx*(1-night)*1.8,y+u*s+v*c+sy*(1-night)*1.8,.27];
+  });
+  surface(ctx,points,"rgba(5,12,23,.46)");
+}
+function buildCity() {
+  const random = rng(912);
+  patch(-pad,-pad,2*pad,2*pad,"#2b3b4b",0);
+  for (const a of axis) {
+    patch(a-12,-pad,24,2*pad,"#354256");
+    patch(-pad,a-12,2*pad,24,"#354256");
+    for (let t=-pad+8;t<pad-8;t+=22) if (axis.every(b=>Math.abs(t-b)>14)) {
+      patch(a-.6,t,1.2,8,"#958f79",.21); patch(t,a-.6,8,1.2,"#958f79",.21);
+    }
+  }
+  const [hubX,hubY] = worldPoint(HUB);
+  for (const [dx,dy,heading] of parking) {
+    const vertical=Math.abs(Math.sin(heading))>.5, w=vertical?8:18,h=vertical?18:8;
+    patch(hubX+dx-w/2,hubY+dy-h/2,w,h,"#63778b",.23);
+    patch(hubX+dx-w/2+1,hubY+dy-h/2+1,w-2,h-2,"#354256",.24);
+  }
+  for (const [id] of SIGNALS) {
+    const [x,y] = worldPoint(id);
+    for (const offset of [-12,9]) for (let stripe=-8;stripe<=8;stripe+=4) {
+      patch(x+offset,y+stripe,3,1.9,"#c1c6c6",.22); patch(x+stripe,y+offset,1.9,3,"#c1c6c6",.22);
+    }
+  }
+  for (let j=0;j<axis.length-1;j++) for (let i=0;i<axis.length-1;i++) {
+    const l=axis[i]+13,t=axis[j]+13,w=axis[i+1]-l-13,h=axis[j+1]-t-13;
+    const x=l+w/2,y=t+h/2, kind=i===1&&j===1?0:(i*3+j*7)%8;
+    patch(l,t,w,h,"#647587");
+    patch(l+3,t+3,w-6,h-6,kind===2?"#315a4a":kind===0?"#646b73":"#44546a",.2);
+    const lampX=l-2, lampY=t+17;
+    lamps.push([lampX,lampY]);block(lampX,lampY,g=>streetLamp(g,lampX,lampY));
+    if (kind===0 || kind===2) {
+      if (kind===0) block(x,y,g=>{
+        bevel(g,x,y,31,31,.3,3,Math.PI/4,"#aab9ba",.9);
+        bevel(g,x,y,24,24,3,4,Math.PI/4,"#37adca",.92);
+        bevel(g,x,y,7,7,4,9,0,"#a1e4e7",.38);
+      });
+      for (const u of [-.31,.31]) for (const v of [-.31,.31]) {
+        const a=x+w*u,b=y+h*v;
+        if (i===1&&j===1&&u>0&&v>0) continue;
+        block(a,b,g=>tree(g,a,b));
+      }
+    } else if (kind===4) {
+      building(x,y,w*.76,h*.63,26,g=>{
+        prism(g,x,y,w*.72,h*.55,.3,18,0,"#9f806c",1);
+        bevel(g,x,y,w*.76,h*.62,18,24,0,"#e4b16c",.85);
+        prism(g,x,y,w*.23,h*.15,24,26,0,"#708b9d");
+        for (const offset of [-.23,-.11,.01,.13,.25]) bevel(g,x+w*offset,y+h*.3,w*.115,h*.16,10,13,0,offset<0?"#cf785b":"#f1be88",.94);
+      });
+    } else {
+      for (const u of [-.23,.23]) for (const v of [-.23,.23]) {
+        const a=x+w*u,b=y+h*v, low=kind===1||kind===5;
+        const z=(low?12:28)+random()*(low?14:45), col=["#8ea2b5","#a58fa0","#718ca7","#a7afb7","#86a38e"][Math.floor(random()*5)];
+        building(a,b,w*(low?.40:.37),h*(low?.40:.36),z+7,g=>{
+          const bw=w*.37,bh=h*.36;
+          prism(g,a,b,bw,bh,.3,z,0,col,Math.max(1,Math.floor(z/11)));
+          if (low) {
+            bevel(g,a,b,bw+2,bh+2,z,z+7,0,"#b36f58",.57);
+            prism(g,a+bw*.17,b-bh*.1,4,4,z+5,z+9,0,"#8c8d9b");
+          } else {
+            prism(g,a,b,bw+1,bh+1,z,z+1.5,0,"#91a3b1");
+            bevel(g,a-bw*.14,b+bh*.08,bw*.34,bh*.35,z+1.5,z+6,0,"#68899c",.88);
+            prism(g,a+bw*.24,b-bh*.2,bw*.25,bh*.22,z+1.5,z+3.5,0,"#577488");
+          }
+        });
+      }
+    }
+  }
+  const [x,y] = worldPoint(HUB);
+  building(x-26,y-24,33,27,24,g=>{
+    prism(g,x-26,y-24,30,25,.3,17,0,"#29866e",2);
+    bevel(g,x-26,y-24,33,27,17,23,0,"#4cb88d",.79);
+    prism(g,x-26,y-24,15,11,23,25,0,"#3b9074");
+    for(const offset of [-9,0,9]) prism(g,x-26+offset,y-10,8,4,8,10,0,offset?"#d9bd79":"#318266");
+  });
+  for (const [a,b,c,d] of [[0,0,19,19],[0,4,16,16],[4,0,12,19],[4,4,12,12],[8,8,16,16],[0,8,8,19],[12,4,19,12]]) {
+    const loop = [];
+    for(let x=a;x<c;x++) loop.push(cell(x,b));
+    for(let y=b;y<d;y++) loop.push(cell(c,y));
+    for(let x=c;x>a;x--) loop.push(cell(x,d));
+    for(let y=d;y>b;y--) loop.push(cell(a,y));
+    for (const path of [loop,loop.slice().reverse()]) {
+      for (let i=0;i<4;i++) {
+        const start = (i+.45*random())*path.length/4;
+        vehicles.push({path,start,
+          size:i===3?20:15,kind:i===3?"van":i===2?"taxi":"sedan",
+          color:["#b4c5d8","#dca66f","#d17e85","#879fca","#91b7a0"][Math.floor(random()*5)]});
+      }
+    }
+  }
+}
+// Las reservas son compartidas por los repartidores y el tráfico de fondo.
+const MOTION_STEPS=8, TRAFFIC_CELL=30, MOTION_PAD=.18;
+const bikeShape={length:8.35,width:3.24};
+const bikeSegments=new Map();
+function footprint(x,y,heading,length,width) {
+  const c=Math.cos(heading),s=Math.sin(heading),dx=Math.abs(c)*length+Math.abs(s)*width,dy=Math.abs(s)*length+Math.abs(c)*width;
+  return {x,y,heading,c,s,length,width,minX:x-dx,maxX:x+dx,minY:y-dy,maxY:y+dy};
+}
+function boundsMeet(a,b) {
+  return a.minX<b.maxX&&b.minX<a.maxX&&a.minY<b.maxY&&b.minY<a.maxY;
+}
+function separatedOn(a,b,dx,dy) {
+  const along=Math.abs(a.c*b.c+a.s*b.s), across=Math.abs(a.c*b.s-a.s*b.c);
+  return Math.abs(dx*a.c+dy*a.s)>=a.length+b.length*along+b.width*across ||
+    Math.abs(dy*a.c-dx*a.s)>=a.width+b.length*across+b.width*along;
+}
+function footprintsMeet(a,b) {
+  if(!boundsMeet(a,b))return false;
+  const dx=b.x-a.x,dy=b.y-a.y;
+  return !separatedOn(a,b,dx,dy)&&!separatedOn(b,a,dx,dy);
+}
+function motionSegment(a,b,from,to,duration,shape,isRider) {
+  const count=duration*MOTION_STEPS, points=[], sweeps=[];
+  for(let i=0;i<=count;i++){
+    const f=i/count,r=isRider?clamp(f*1.55,0,1):f;
+    const [x,y]=curvePoint(a,b,from,to,f), heading=i===count?to:turn(from,to,isRider?r*r*(3-2*r):r);
+    points.push({x,y,heading});
+  }
+  // La envolvente contiene ambos extremos y la rotación entre muestras.
+  for(let i=0;i<count;i++){
+    const a=points[i],b=points[i+1], heading=turn(a.heading,b.heading,.5),c=Math.cos(heading),s=Math.sin(heading);
+    const rotation=Math.abs(Math.sin(a.heading-heading)), dx=(b.x-a.x)/2,dy=(b.y-a.y)/2;
+    const length=shape.length+shape.width*rotation+Math.abs(c*dx+s*dy)+MOTION_PAD;
+    const width=shape.width+shape.length*rotation+Math.abs(c*dy-s*dx)+MOTION_PAD;
+    sweeps.push(footprint((a.x+b.x)/2,(a.y+b.y)/2,heading,length,width));
+  }
+  const bounds=sweeps.reduce((a,b)=>({minX:Math.min(a.minX,b.minX),maxX:Math.max(a.maxX,b.maxX),
+    minY:Math.min(a.minY,b.minY),maxY:Math.max(a.maxY,b.maxY)}));
+  const last=points.at(-1);
+  return {points,sweeps,bounds,held:footprint(last.x,last.y,last.heading,shape.length+MOTION_PAD,shape.width+MOTION_PAD)};
+}
+function riderSegment(r,next,heading,duration) {
+  const key=[r.id,r.at,next,r.heading,duration].join("/");
+  if (!bikeSegments.has(key)) bikeSegments.set(key,motionSegment(
+    streetPoint(r.at,r.heading,r.id),streetPoint(next,heading,r.id),r.heading,heading,duration,bikeShape,true));
+  return bikeSegments.get(key);
+}
+const roadHeading=(from,to)=>Math.atan2((to/SIZE|0)-(from/SIZE|0),to%SIZE-from%SIZE);
+function startRiderMotion(s,r,next,crowd){
+  const heading=next===HUB?parking[r.id][2]:roadHeading(r.at,next),fromHeading=r.heading;
+  const duration=minutes(crowd[ZONE[next]]),segment=riderSegment(r,next,heading,duration);
+  if(!reserveMotion(s,r,{from:r.at,to:next,fromHeading,start:s.t,end:s.t+duration,segment}))return false;
+  r.heading=heading;
+  return true;
+}
+function detourNeighbors(at,goal,previous){
+  const distances=DIST_TO.get(goal);
+  const cost=id=>distances[id]+(id===previous?3:0);
+  return LINKS[at].slice().sort((a,b)=>cost(a)-cost(b));
+}
+function travelPose(actor,t) {
+  const m=actor.moving;
+  if(!m)return actor.held;
+  const points=m.segment.points,n=points.length-1,progress=clamp((t-m.start)*MOTION_STEPS,0,n),i=Math.floor(progress);
+  if(i===n)return points[n];
+  const a=points[i],b=points[i+1],f=progress-i;
+  return {x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f),heading:turn(a.heading,b.heading,f)};
+}
+function eachBucket(b,f) {
+  const x0=Math.floor(b.minX/TRAFFIC_CELL), x1=Math.floor(b.maxX/TRAFFIC_CELL);
+  const y0=Math.floor(b.minY/TRAFFIC_CELL), y1=Math.floor(b.maxY/TRAFFIC_CELL);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)f(y*64+x);
+}
+function registerTraffic(s,actor,area) {
+  for(const key of actor.buckets)s.trafficGrid.get(key).delete(actor);
+  actor.buckets.length=0;
+  eachBucket(area,key=>{
+    if(!s.trafficGrid.has(key))s.trafficGrid.set(key,new Set());
+    s.trafficGrid.get(key).add(actor);actor.buckets.push(key);
+  });
+}
+function reserveMotion(s,actor,proposal) {
+  const {segment,start,end}=proposal, nearby=new Set();
+  eachBucket(segment.bounds,k=>{for(const other of s.trafficGrid.get(k)||[])if(other!==actor)nearby.add(other);});
+  for(const other of nearby){
+    const moving=other.moving;
+    if(!boundsMeet(segment.bounds,moving?moving.segment.bounds:other.held))continue;
+    const offset=moving?(start-moving.start)*MOTION_STEPS:0;
+    for(let i=0;i<segment.sweeps.length;i++){
+      const theirs=moving?(moving.segment.sweeps[i+offset]||moving.segment.held):other.held;
+      if(footprintsMeet(segment.sweeps[i],theirs)) return false;
+    }
+    const finalOffset=moving?(end-moving.start)*MOTION_STEPS:0;
+    if(moving) for(let i=finalOffset;i<moving.segment.sweeps.length;i++){
+      if(footprintsMeet(segment.held,moving.segment.sweeps[i]))return false;
+    }
+  }
+  actor.moving=proposal;registerTraffic(s,actor,segment.bounds);return true;
+}
+function spawnTraffic() {
+  const occupied=parking.map(([, , heading],i)=>footprint(...streetPoint(HUB,heading,i),heading,bikeShape.length+MOTION_PAD,bikeShape.width+MOTION_PAD));
+  for (const v of vehicles) {
+    v.shape={length:v.size/2,width:(v.kind==="van"?9.5:8.6)/2};
+    const n=v.path.length;
+    for(let i=0;i<n;i++){
+      const cursor=(Math.floor(v.start)+i)%n, at=v.path[cursor], shape=v.shape, previous=v.path[(cursor+n-1)%n];
+      const heading=roadHeading(previous,at);
+      const held=footprint(...carPoint(at,heading),heading,shape.length+MOTION_PAD,shape.width+MOTION_PAD);
+      if(occupied.some(other=>footprintsMeet(held,other)))continue;
+      v.spawn={at,held,previous,cursor:(cursor+1)%n};occupied.push(held);break;
+    }
+  }
+}
+function initializeTraffic(s) {
+  s.cars=vehicles.filter(v=>v.spawn).map(v=>({v,...v.spawn,moving:null,buckets:[],blocked:0}));
+  s.actors=[...s.riders,...s.cars];s.trafficGrid=new Map();
+  for(const r of s.riders){
+    r.held=footprint(...streetPoint(HUB,r.heading,r.id),r.heading,bikeShape.length+MOTION_PAD,bikeShape.width+MOTION_PAD);
+    r.buckets=[];
+  }
+  for(const actor of s.actors)registerTraffic(s,actor,actor.held);
+}
+function settleTraffic(s) {
+  for(const actor of s.actors){
+    const m=actor.moving;
+    if(!m || s.t<m.end)continue;
+    actor.previous=actor.at;actor.at=m.to;actor.held=m.segment.held;actor.moving=null;
+    if(actor.v && actor.at===actor.v.path[actor.cursor])actor.cursor=(actor.cursor+1)%actor.v.path.length;
+    registerTraffic(s,actor,actor.held);
+  }
+}
+const carSegments=new Map();
+function carPoint(id,heading){
+  const [x,y]=worldPoint(id);
+  return [x+6.35*Math.sin(heading),y-6.35*Math.cos(heading)];
+}
+function startCarMotion(s,car,next,crowd){
+  if(!canDepart(car.at,next,s.t))return false;
+  const from=car.held.heading,to=roadHeading(car.at,next), duration=Math.ceil(1/(.54-crowd[ZONE[next]]*.24));
+  const key=[car.v.size,car.at,from,next,duration].join("/");
+  if(!carSegments.has(key))carSegments.set(key,motionSegment(
+    [car.held.x,car.held.y],carPoint(next,to),from,to,duration,car.v.shape,false));
+  return reserveMotion(s,car,{to:next,start:s.t,end:s.t+duration,segment:carSegments.get(key)});
+}
+function advanceTraffic(s) {
+  const crowd=observed(s);
+  for(let i=0;i<s.cars.length;i++){
+    const car=s.cars[(s.t+i)%s.cars.length], {v,at}=car;
+    if(car.moving)continue;
+    const goal=v.path[car.cursor];
+    let neighbors;
+    const next=LINKS[at].includes(goal)?goal:(neighbors=detourNeighbors(at,goal,car.previous))[0];
+    if(startCarMotion(s,car,next,crowd)){car.blocked=0;continue;}
+    if(++car.blocked<3)continue;
+    neighbors??=detourNeighbors(at,goal,car.previous);
+    if(neighbors.some(id=>id!==next&&startCarMotion(s,car,id,crowd)))car.blocked=0;
+  }
+}
+const vehiclePoint = (x,y,a,u,v) => [x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a)];
+function vehicleLights(ctx,x,y,angle,length,track,z){
+  const {night}=sceneLighting;
+  for(const side of track?[track,-track]:[0]){
+    for(const [u,color] of [[length*.48,"#fff0c2"],[-length*.48,"#ff726e"]]){
+      const p=view.point([...vehiclePoint(x,y,angle,u,side),z]);
+      if(p) lampGlow(ctx,p,track? .67 : .91,night,color);
+    }
+  }
+}
+function car(ctx,x,y,angle,v) {
+  const van=v.kind==="van", width=van?9.5:8.6, col=v.kind==="taxi"?"#e9b45a":v.color;
+  const detail=camera.mode==="pov"||camera.zoom>1.22;
+  if(detail) for(const u of [-v.size*.31,v.size*.31])for(const side of [-width*.43,width*.43]){
+    const p=vehiclePoint(x,y,angle,u,side);
+    prism(ctx,...p,3.6,1.5,.15,3.6,angle,"#141b28");
+  }
+  bevel(ctx,x,y,v.size,width,1.3,4.8,angle,col,.95);
+  const cabin=vehiclePoint(x,y,angle,-v.size*.045,0);
+  bevel(ctx,...cabin,v.size*(van?.75:.57),width*.82,4.8,van?9.3:7.8,angle,"#4e7390",van?.93:.73);
+  prism(ctx,...cabin,v.size*(van?.66:.38),width*.63,van?9.2:7.6,van?10.1:8.3,angle,col);
+  if (v.kind==="taxi") prism(ctx,...cabin,3.2,3.8,8.1,9.2,angle,"#fff0ba");
+  if (sceneLighting.night>.04) vehicleLights(ctx,x,y,angle,v.size,width*.36,3.45);
+}
+function bike(ctx,x,y,angle,col,carrying) {
+  const end=(u,v=0)=>vehiclePoint(x,y,angle,u,v);
+  for(const u of [-5.7,5.9]){
+    bevel(ctx,...end(u),4.7,2.6,.2,4.4,angle,"#141c28",.84);
+    const hub=end(u,0);
+    prism(ctx,...hub,1.8,2.8,1.6,2.8,angle,"#687c8d");
+  }
+  bevel(ctx,x,y,13.8,4.3,3.1,6.1,angle,col,.88);
+  bevel(ctx,...end(2),6.1,5.1,5.8,8.4,angle,col,.72);
+  prism(ctx,...end(-1.5),5.3,3.8,6.2,7.7,angle,"#182534");
+  prism(ctx,...end(4.5),1.2,6.4,8.2,9.3,angle,"#38495b");
+  bevel(ctx,...end(.7),4.1,4.5,7.3,12.6,angle,"#476786",.76);
+  bevel(ctx,...end(1.7),3.7,3.9,12.1,15.7,angle,"#d5e8f4",.64);
+  if (carrying) {
+    prism(ctx,...end(-5),5.7,5.5,6.9,12.2,angle,"#e5aa42");
+    prism(ctx,...end(-5),5.5,1.2,12.1,12.5,angle,"#fff0be");
+  }
+  if (sceneLighting.night>.04) vehicleLights(ctx,x,y,angle,15,0,4.8);
+}
+function signalHead(ctx,id,x,y,horizontal,t) {
+  const state=signalColor(id,horizontal,t), color={green:"#4ade80",yellow:"#fbbf24",red:"#f87171"}[state];
+  prism(ctx,x,y,1.3,1.3,.1,19,0,"#546479");
+  prism(ctx,x,y,5,3,17,22,horizontal?0:Math.PI/2,"#172438");
+  const p=view.point([x,y,camera.mode==="pov"?20:25]);
+  if (!p) return;
+  ctx.beginPath();ctx.arc(p[0],p[1],camera.mode==="pov"?clamp(150/view.depth(x,y),2.7,8):2.9,0,Math.PI*2);
+  ctx.fillStyle=color;ctx.fill();ctx.strokeStyle="#102036";ctx.lineWidth=.8;ctx.stroke();
+}
+function pin(ctx,x,y,label,color,z,offset=[0,0],carrying=false) {
+  const a=view.point([x,y,z]), b=view.point([x,y,6]), w=Math.max(18,label.length*7+8);
+  if (!a || !b || a[0]<0 || a[0]>sceneWidth || a[1]<0 || a[1]>WH) return;
+  a[0]=clamp(a[0]+offset[0],w/2,sceneWidth-w/2);
+  a[1]=clamp(a[1]+offset[1],9,WH-9);
+  ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.strokeStyle=color;ctx.lineWidth=1.4;ctx.stroke();
+  ctx.beginPath();ctx.roundRect(a[0]-w/2,a[1]-9,w,18,4);ctx.fillStyle=color;ctx.fill();
+  ctx.lineWidth=1.5;ctx.strokeStyle="#0b1220";ctx.stroke();
+  ctx.fillStyle="#0b1220";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText(label,a[0],a[1]+4);
+  if (carrying) {
+    ctx.fillStyle="#fbbf24";ctx.fillRect(a[0]+w/2-3,a[1]-11,7,7);ctx.strokeRect(a[0]+w/2-3,a[1]-11,7,7);
+  }
+}
+function cockpit(ctx,r) {
+  const {status,objective} = trackingState(r);
+  const center=sceneWidth/2, span=Math.min(sceneWidth*.31,275);
+  ctx.save();ctx.translate(center,0);
+  for(const side of [-1,1]){
+    ctx.beginPath();ctx.moveTo(side*42,607);ctx.quadraticCurveTo(side*112,585,side*span,573);
+    ctx.lineWidth=13;ctx.strokeStyle="#111a28";ctx.stroke();
+    ctx.lineWidth=3;ctx.strokeStyle="#526879";ctx.stroke();
+    ctx.beginPath();ctx.moveTo(side*span,573);ctx.lineTo(side*(span-38),580);
+    ctx.lineWidth=17;ctx.lineCap="round";ctx.strokeStyle="#080f18";ctx.stroke();
+  }
+  ctx.beginPath();ctx.moveTo(-139,WH);ctx.lineTo(-104,568);ctx.quadraticCurveTo(0,523,104,568);ctx.lineTo(139,WH);
+  ctx.fillStyle="#172839";ctx.fill();ctx.lineWidth=2;ctx.strokeStyle="#5da3c4";ctx.stroke();
+  ctx.fillStyle="#08121f";ctx.beginPath();ctx.roundRect(-124,548,248,58,10);ctx.fill();
+  ctx.textAlign="center";ctx.fillStyle=COLORS[r.policy];ctx.font="bold 16px system-ui";
+  ctx.fillText("M"+(camera.pilot+1)+" · "+modeLabel(r.policy),0,568,230);
+  ctx.font="13px system-ui";ctx.fillStyle=r.order?"#ffe192":"#e6edf7";ctx.fillText(
+    (r.order?orderCode(r.order.id)+" · ":"")+(r.activity.kind==="trafico"||r.activity.kind==="semaforo"?status:(objective || status)),0,590,230);
+  ctx.restore();
+}
+function trackingMark(ctx,{x,y,heading},color) {
+  const a=view.point([x,y,7]), b=view.point([x+Math.cos(heading)*7,y+Math.sin(heading)*7,7]);
+  if (!a || !b || a[0]<0 || a[0]>sceneWidth || a[1]<0 || a[1]>WH) return;
+  ctx.save(); ctx.translate(...a); ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
+  ctx.fillStyle="#162438"; ctx.strokeStyle=color; ctx.lineWidth=1.15;
+  ctx.beginPath(); ctx.roundRect(-6,-3,12,6,2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+function drawTrackedRoute(ctx,r,t) {
+  const active = r.moving ? Array.from({length:6},(_,k)=>{
+    const {x,y} = pose(r,lerp(t,r.moving.end,k/5));
+    return [x,y];
+  }) : [];
+  const end = active.at(-1) ?? worldPoint(r.at);
+  const style = [
+    {points:active, dash:[], width:3},
+    {points:[end,...r.path.map(worldPoint)], dash:[6,6], width:2}
+  ];
+  for (const {points,dash,width} of style) {
+    if (points.length<2) continue;
+    ctx.beginPath();
+    points.forEach(([a,b],k) => {
+      const p=view.point([a,b,2]);
+      if (k) ctx.lineTo(...p); else ctx.moveTo(...p);
+    });
+    ctx.setLineDash(dash);ctx.lineWidth=width+2;ctx.strokeStyle="#0b1220";ctx.stroke();
+    ctx.lineWidth=width;ctx.strokeStyle="#67e8f9";ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+function targetRing(ctx,x,y,color) {
+  const p=view.point([x,y,6]);
+  ctx.beginPath();ctx.arc(p[0],p[1],12,0,2*Math.PI);
+  ctx.lineWidth=4;ctx.strokeStyle="#0b1220";ctx.stroke();
+  ctx.lineWidth=2;ctx.strokeStyle=color;ctx.stroke();
+}
+function drawCity(s,alpha) {
+  lastAlpha=alpha;
+  const canvas=$("city"), t=s.t+alpha;
+  sceneWidth=camera.mode==="pov"?Math.max(1,Math.round(WH*canvas.clientWidth/Math.max(1,canvas.clientHeight))):WW;
+  if(canvas.width!==sceneWidth)canvas.width=sceneWidth;
+  const ctx=canvas.getContext("2d"), riders=s.riders.map(r=>pose(r,t));
+  view=makeView(riders);
+  refreshLighting(START+t);
+  const sky=ctx.createLinearGradient(0,0,0,WH);
+  sky.addColorStop(0,sceneLighting.top);sky.addColorStop(1,sceneLighting.base);ctx.fillStyle=sky;ctx.fillRect(0,0,sceneWidth,WH);
+  prism(ctx,0,0,2*pad+5,2*pad+5,-14,0,0,"#2a3e55");
+  for (const {points,color} of ground) surface(ctx,points,shade(color));
+  for (const b of buildings) buildingShadow(ctx,b);
+  if (sceneLighting.night>.02) for (const [x,y] of lamps) {
+    pool(ctx,x,y,13,"rgba(255,202,128,"+(.10*sceneLighting.night)+")");
+    pool(ctx,x,y,8,"rgba(255,215,147,"+(.14*sceneLighting.night)+")");
+    pool(ctx,x,y,4,"rgba(255,225,169,"+(.10*sceneLighting.night)+")");
+  }
+  const objects=scenery.slice(), hiddenCars=[];
+  const overview=camera.mode==="iso" || camera.mode==="3d", track=overview && $("track-cars").checked;
+  for (const carState of s.cars) {
+    const {v}=carState, p=travelPose(carState,t), {x,y,heading}=p;
+    vehicleShadow(ctx,x,y,heading,v.size,8.4);
+    objects.push({x,y,paint:g=>car(g,x,y,heading,v)});
+    if (track && hidesVehicle(p)) hiddenCars.push(p);
+  }
+  for (const [id] of SIGNALS) {
+    const [x,y]=worldPoint(id);
+    objects.push({x:x-12.5,y:y+12.5,paint:g=>signalHead(g,id,x-12.5,y+12.5,true,t)});
+    objects.push({x:x+12.5,y:y-12.5,paint:g=>signalHead(g,id,x+12.5,y-12.5,false,t)});
+  }
+  riders.forEach(({x,y,heading},i)=>{
+    const r=s.riders[i];
+    vehicleShadow(ctx,x,y,heading,15.9,6);
+    if (camera.mode!=="pov" || i!==camera.pilot) objects.push({x,y,paint:g=>bike(g,x,y,heading,COLORS[r.policy],Boolean(r.order))});
+  });
+  objects.map(o=>({o,d:view.depth(o.x,o.y)})).sort((a,b)=>b.d-a.d).forEach(({o})=>o.paint(ctx));
+  for (const p of hiddenCars) trackingMark(ctx,p,"#aabed4");
+  if (overview) riders.forEach((p,i)=>{ if (hidesVehicle(p)) trackingMark(ctx,p,COLORS[s.riders[i].policy]); });
+  const focus=s.riders[camera.pilot], focusPoint=riders[camera.pilot], mapView=camera.mode!=="pov";
+  if (mapView) drawTrackedRoute(ctx,focus,t);
+  const packages=new Map();
+  for (const o of s.orders) if (!o.done) packages.set(o.at,(packages.get(o.at)||0)+1);
+  for (const [id,n] of packages) {
+    if (mapView && focus.order?.at===id) continue;
+    pin(ctx,...worldPoint(id),n>9?"9+":String(n),"#fbbf24",32);
+  }
+  if (mapView && focus.order) {
+    const [x,y]=worldPoint(focus.order.at);
+    targetRing(ctx,x,y,"#fbbf24");
+    pin(ctx,x,y,orderCode(focus.order.id),"#fbbf24",32,[16,-7]);
+  }
+  if (mapView && trackingState(focus).home) targetRing(ctx,...worldPoint(HUB),"#4ade80");
+  pin(ctx,...worldPoint(HUB),"R","#4ade80",32);
+  if (mapView) targetRing(ctx,focusPoint.x,focusPoint.y,"#67e8f9");
+  riders.forEach(({x,y},i)=>{
+    if (mapView || i!==camera.pilot) pin(ctx,x,y,"M"+(i+1),COLORS[s.riders[i].policy],22,riderLabels[i],Boolean(s.riders[i].order));
+  });
+  if (!mapView) cockpit(ctx,focus);
+}
+
+function chart(id) {
+  const canvas = $(id), ctx = canvas.getContext("2d");
+  const w = Math.max(1,canvas.clientWidth), h = Math.max(1,canvas.clientHeight);
+  const dpr = Math.min(2,window.devicePixelRatio || 1);
+  const pixelsWide = Math.round(w*dpr), pixelsHigh = Math.round(h*dpr);
+  if (canvas.width!==pixelsWide || canvas.height!==pixelsHigh) {
+    canvas.width=pixelsWide; canvas.height=pixelsHigh;
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  ctx.font = "11px system-ui"; ctx.textAlign = "left"; ctx.fillStyle = "#aabbd2";
+  return {ctx,w,h};
+}
+function chartRule(ctx,x1,x2,y,color="#283c55") {
+  ctx.strokeStyle = color; ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
+}
+function drawLiveChart() {
+  const {ctx,w,h} = chart("live-chart"), left = 29, right = w-34, top = 34, bottom = h-25;
+  if (right<=left) return;
+  const cap = Math.max(4,Math.ceil(live.done/4)*4), horizon = Math.max(4,live.t);
+  const tracks = [["done",cap,"#59cfff","Entregas",12],["fuel",100,"#6ee7a0","Combustible (%)",w/2+8]];
+  for (const [,,color,label,x] of tracks) {
+    ctx.fillStyle = color;
+    ctx.fillText(label,x,16);
+  }
+  for (let i=0;i<=4;i++) {
+    const y = bottom-(bottom-top)*i/4;
+    chartRule(ctx,left,right,y);
+    ctx.fillStyle = "#aabbd2";ctx.textAlign="right";ctx.fillText(String(cap*i/4),left-5,y+4);
+    ctx.textAlign="left";ctx.fillText(String(i*25),right+5,y+4);
+  }
+  for (const t of new Set([0,Math.floor(horizon/2),horizon])) {
+    if (t>live.t) continue;
+    const x = left+(right-left)*t/horizon;
+    ctx.textAlign = t===0 ? "left" : t===horizon ? "right" : "center";
+    ctx.fillText(t+" min",x,h-6);
+  }
+  const points = history.at(-1).t===live.t ? history : [...history,sample(live)];
+  for (const [field,scale,color] of tracks) {
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=2;ctx.beginPath();
+    for (const [i,p] of points.entries()) {
+      const x=left+(right-left)*p.t/horizon, y=bottom-(bottom-top)*p[field]/scale;
+      if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+      if (points.length===1) {ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();}
+    }
+    ctx.stroke();
+  }
+}
+function drawBars(values) {
+  const {ctx,w,h} = chart("bars");
+  if (!values.length) {
+    ctx.fillStyle="#101a2b";ctx.beginPath();ctx.roundRect(0,38,w,h-62,10);ctx.fill();
+    ctx.fillStyle="#aabbd2";ctx.font="13px system-ui";ctx.textAlign="center";
+    ctx.fillText("Ejecuta las 30 semillas para comparar.",w/2,h/2+2,Math.max(1,w-16));
+    return;
+  }
+  const min=Math.min(0,...values), max=Math.max(0,...values), span=max-min||1;
+  const interval=10**Math.floor(Math.log10(span/4));
+  const unit=[1,2,2.5,5,10].find(n=>n*interval>=span/4)*interval;
+  const lo=Math.floor(min/unit)*unit, hi=Math.ceil(max/unit)*unit||unit;
+  const left=44, right=w-8, top=27, floor=h-35, slot=(right-left)/values.length;
+  if (slot<=0) return;
+  const y=v=>floor-(floor-top)*(v-lo)/(hi-lo||1), zero=y(0);
+  ctx.fillStyle="#aabbd2";ctx.fillText("S/",5,13);
+  for (let j=Math.round(lo/unit);j<=Math.round(hi/unit);j++) {
+    const v=j*unit;
+    chartRule(ctx,left,right,y(v),j===0?"#62738d":"#283c55");
+    ctx.textAlign="right";ctx.fillText(fmt(v,unit<1?1:0),left-5,y(v)+4);
+  }
+  const labels=MODES.map((_,i)=>modeLabel(i));
+  ctx.textAlign="center";
+  values.forEach((v,i)=>{
+    const x=left+(i+.5)*slot, end=y(v), width=Math.min(46,slot*.63);
+    ctx.fillStyle=COLORS[i];ctx.fillRect(x-width/2,Math.min(end,zero),width,Math.max(1,Math.abs(end-zero)));
+    ctx.fillStyle="#edf4ff";ctx.fillText(fmt(v,w<460?0:1),x,v<0?Math.min(h-22,end+12):end-6,slot-3);
+    ctx.fillStyle="#aabbd2";ctx.fillText(labels[i],x,h-7,slot-2);
+  });
+}
+const sample = s => ({t:s.t, done:s.done, fuel:100*mean(s.riders.map(r=>r.fuel))/TANK});
+function refresh() {
+  const s = live, m = START + s.t, day = ["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"][s.world.day%7];
+  $("clock").textContent = day + " " + timeOfDay(m);
+  $("elapsed").textContent = s.t ? s.t+" de "+DURATION+" min simulados" : "Inicio de jornada";
+  $("cash").textContent = money(net(s)); $("tips").textContent = "Propinas " + money(s.tip);
+  $("done").textContent = s.done; $("ontime").textContent = s.ontime + " a tiempo · " + s.expired + " vencidos sin recoger";
+  $("fuel").textContent = fmt(sample(s).fuel,0) + " %"; $("used").textContent = fmt(s.fuel) + " L consumidos";
+  $("step-once").disabled = busy || s.t===DURATION;
+  refreshDispatch(); drawLiveChart();
+}
+function validate(p) {
+  const ml = trainML(p);
+  const treeCache=new Map(), {root,bestDepth}=modelLab;
+  ml.tree=(day,minute)=>{
+    const time=clamp(minute,START,1200), weekday=Number(WEEKEND(day)), key=time+1440*weekday;
+    if(!treeCache.has(key))treeCache.set(key,Array.from({length:ZONES},(_,zone)=>treePredict(root,[time,weekday,zone],bestDepth)));
+    return treeCache.get(key);
+  };
+  for (const day of [0,5]) for (let m=START;m<=1200;m+=10) ml.predict(day,m);
+  const [flat, knnError, kmError] = ml.errors;
+  $("validation").textContent = ml.n + " casos de validación · MAE (0–1): promedio por zona " + fmt(flat,3) +
+    ", KNN " + fmt(knnError,3) + ", perfil K-Means " + fmt(kmError,3) + " · dispersión interna K-Means (SSE) " + fmt(ml.sse,3) + ".";
+  return ml;
+}
+// ===== [B10] EVALUACIÓN DEL ÁRBOL Y KNN =====
+const LAB_DEPTH = 16, LAB_K = 25, LAB_SEED = 1751, LAB_TEST = [28,35];
+const FEATURES = ["Hora","Tipo de día","Zona"];
+function trafficSamples([start,end]) {
+  const data = [];
+  for (let day=start; day<end; day++) for (const minute of SLOTS) for (let z=0; z<ZONES; z++) {
+    data.push({day,minute,weekend:WEEKEND(day),x:[minute,Number(WEEKEND(day)),z],value:traffic(LAB_SEED,day,minute,z)});
+  }
+  return data;
+}
+const squaredError = (n,sum,squares) => Math.max(0,squares-sum*sum/n);
+function fitTrafficTree(rows, level=0) {
+  const n=rows.length, sum=rows.reduce((a,r)=>a+r.value,0), squares=rows.reduce((a,r)=>a+r.value*r.value,0);
+  const node={n,level,value:sum/n}, error=squaredError(n,sum,squares);
+  if (level===LAB_DEPTH || n<12 || error<1e-10) return node;
+  let best=null, bestError=error-1e-10;
+  for (let feature=0;feature<FEATURES.length;feature++) {
+    // Se ordenan las zonas por su media en el nodo para buscar un corte categórico.
+    const zoneMeans=new Map();
+    if (feature===2) for (const r of rows) {
+      const z=r.x[2];
+      if (!zoneMeans.has(z)) zoneMeans.set(z,{sum:0,n:0});
+      const a=zoneMeans.get(z);a.sum+=r.value;a.n++;
+    }
+    const zones=[...zoneMeans].sort(([,a],[,b])=>a.sum/a.n-b.sum/b.n).map(([z])=>z);
+    const rank=new Map(zones.map((z,i)=>[z,i]));
+    const key=r=>feature===2?rank.get(r.x[2]):r.x[feature];
+    const ordered=rows.slice().sort((a,b)=>key(a)-key(b));
+    let left=0, leftSq=0;
+    for (let i=1;i<n;i++) {
+      const v=ordered[i-1].value;
+      left+=v;leftSq+=v*v;
+      const a=key(ordered[i-1]), b=key(ordered[i]);
+      if (i<6 || n-i<6 || a===b) continue;
+      const cost=squaredError(i,left,leftSq)+squaredError(n-i,sum-left,squares-leftSq);
+      if (cost>=bestError) continue;
+      bestError=cost;
+      best={feature,cut:(a+b)/2,zones:feature===2?zones.slice(0,a+1):null};
+    }
+  }
+  if (!best) return node;
+  const left=[],right=[];
+  for (const row of rows) (treeLeft(best,row.x)?left:right).push(row);
+  return {...node,...best,gain:error-bestError,left:fitTrafficTree(left,level+1),right:fitTrafficTree(right,level+1)};
+}
+function treeLeft(node,x) {
+  return node.zones ? node.zones.includes(x[2]) : x[node.feature]<=node.cut;
+}
+function treePredict(root,x,limit) {
+  let node=root;
+  while (node.left && node.level<limit) node=treeLeft(node,x)?node.left:node.right;
+  return node.value;
+}
+function trafficImportance(node,limit,totals=[0,0,0]) {
+  if (!node.left || node.level>=limit) return totals;
+  totals[node.feature]+=node.gain;
+  trafficImportance(node.left,limit,totals);
+  return trafficImportance(node.right,limit,totals);
+}
+function makeModelLab() {
+  const training=trafficSamples(TRAIN), validation=trafficSamples(VALIDATION), testing=trafficSamples(LAB_TEST);
+  const root=fitTrafficTree(training), groups=Array.from({length:ZONES},()=>[]);
+  for (const r of training) groups[r.x[2]].push(r);
+  const cached=new Map();
+  function knnChoices(row) {
+    const zone=row.x[2], key=row.minute+1440*(Number(row.weekend)+zone*2);
+    if (!cached.has(key)) {
+      let weighted=0, weights=0;
+      const values=nearestRows(groups[zone],row.day,row.minute).slice(0,LAB_K).map(({value,d})=>{
+        const w=1/(1+d);weighted+=value*w;weights+=w;return weighted/weights;
+      });
+      cached.set(key,values);
+    }
+    return cached.get(key);
+  }
+  const valueList=rows=>rows.map(r=>r.value);
+  const trainActual=valueList(training), valActual=valueList(validation), actual=valueList(testing);
+  const depths=Array.from({length:LAB_DEPTH},(_,i)=>i+1), neighbors=Array.from({length:LAB_K},(_,i)=>i+1);
+  const trainCurve=depths.map(d=>mae(trainActual,training.map(r=>treePredict(root,r.x,d))));
+  const valCurve=depths.map(d=>mae(valActual,validation.map(r=>treePredict(root,r.x,d))));
+  const knnCurve=neighbors.map(k=>mae(valActual,validation.map(r=>knnChoices(r)[k-1])));
+  const best=curve=>curve.indexOf(Math.min(...curve))+1;
+  // El conjunto de prueba se evalúa con profundidad y k escogidos solo en validación.
+  const bestDepth=best(valCurve), bestK=best(knnCurve);
+  const treeTest=testing.map(r=>treePredict(root,r.x,bestDepth)), knnTest=testing.map(r=>knnChoices(r)[bestK-1]);
+  return {root,trainCurve,valCurve,knnCurve,bestDepth,bestK,actual,treeTest,knnTest,counts:[training.length,validation.length,testing.length]};
+}
+let modelLab;
+const treeView={zoom:1,x:0,y:0,diagram:null,focus:null,pointer:null,example:true,trail:new Set()};
+function splitQuestion(node) {
+  if (node.feature===2) return "¿Zona en "+node.zones.slice().sort((a,b)=>a-b).map(z=>"Z"+(z+1)).join(", ")+"?";
+  if (node.feature===1) return "¿Día laborable?";
+  return "¿Hora hasta "+timeOfDay(node.cut)+"?";
+}
+function layoutFullTree(root,limit) {
+  const nodes=[];
+  let leaves=0,maxLevel=0;
+  function add(source,answer,parent=null) {
+    const node={source,answer,parent,level:source.level,children:[]};
+    nodes.push(node);maxLevel=Math.max(maxLevel,node.level);
+    if(source.left&&source.level<limit){
+      node.children=[add(source.left,"Sí",node),add(source.right,"No",node)];
+      node.column=mean(node.children.map(child=>child.column));
+    }else node.column=leaves++;
+    return node;
+  }
+  const first=add(root,"");
+  return {first,nodes,leaves,maxLevel};
+}
+function describeTreeNode(node) {
+  const {source,children,answer}=node;
+  const rule=children.length?splitQuestion(source):"Hoja · se usa la media de sus muestras";
+  $("tree-detail").textContent="Nivel "+node.level+(answer?" · Rama "+answer:" · Raíz")+
+    " · "+rule+" · Media de congestión "+fmt(source.value,3)+" · "+source.n+" muestras";
+}
+const trafficBand=value=>value<1/3?0:value<2/3?1:2;
+function readTreeExample() {
+  const [hour,minutes]=($("example-hour").value || "18:00").split(":").map(Number);
+  return [clamp(hour*60+minutes,START,START+DURATION),Number($("example-day").value),Number($("example-zone").value)];
+}
+function renderTreeExample() {
+  const box=$("tree-answer"), list=$("tree-steps");
+  treeView.trail.clear();
+  box.hidden=!treeView.example;
+  $("tree-clear").disabled=!treeView.example;
+  if(!treeView.example)return;
+  const values=readTreeExample(), steps=[];
+  let node=treeView.diagram.first;
+  while(node.children.length){
+    treeView.trail.add(node);
+    const child=node.children[treeLeft(node.source,values)?0:1], {feature}=node.source;
+    const entry=document.createElement("li"), button=document.createElement("button");
+    const observedValue=feature===0?timeOfDay(values[0]):feature===1?(values[1]?"Fin de semana":"Laborable"):"Z"+(values[2]+1);
+    button.type="button";button.textContent=splitQuestion(node.source)+" · "+observedValue+" → "+child.answer;
+    const current=node;
+    button.onclick=()=>{treeView.focus=current;describeTreeNode(current);drawFullTree();};
+    entry.append(button);steps.push(entry);
+    node=child;
+  }
+  treeView.trail.add(node);
+  const value=node.source.value, band=["bajo","medio","alto"][trafficBand(value)];
+  $("tree-result").textContent="Congestión estimada "+fmt(value,3)+" de 1 · Tráfico "+band;
+  list.replaceChildren(...steps);
+}
+function drawFullTree() {
+  if(!treeView.diagram)return;
+  const {ctx,w,h}=chart("tree-visual"), {nodes,leaves,maxLevel}=treeView.diagram;
+  const {zoom,x,y,trail}=treeView, height=Math.max(40,h-78);
+  $("tree-visual").toggleAttribute("data-zoomed",zoom>1);
+  const vertical=Math.sqrt(zoom);
+  const fitWidth=clamp((w-32)*.88/Math.max(1,leaves),3.2,136), nodeWidth=clamp(fitWidth*zoom,3.2,136);
+  const width=Math.max(32,w-fitWidth-24);
+  const nodeHeight=nodeWidth<23?clamp(nodeWidth,4,12):clamp(height*vertical/Math.max(1,maxLevel)*.47,17,39);
+  for(const n of nodes){
+    const fraction=leaves>1?n.column/(leaves-1):.5;
+    n.screenX=w/2+x+(fraction-.5)*width*zoom;
+    n.screenY=h/2+y+(n.level/Math.max(maxLevel,1)-.5)*height*vertical;
+  }
+  const edgeColor=n=>n.answer==="Sí"?"#59c794":"#639ee2";
+  ctx.save();ctx.lineWidth=1;
+  for(const n of nodes){
+    if(!n.parent)continue;
+    const a=n.parent, top=a.screenY+nodeHeight/2,bottom=n.screenY-nodeHeight/2,middle=(top+bottom)/2;
+    const highlighted=trail.has(n);
+    ctx.globalAlpha=trail.size&&!highlighted?.5:1;
+    ctx.strokeStyle=highlighted?"#ffd57d":edgeColor(n);ctx.lineWidth=highlighted?2.5:1;ctx.beginPath();ctx.moveTo(a.screenX,top);
+    ctx.lineTo(a.screenX,middle);ctx.lineTo(n.screenX,middle);ctx.lineTo(n.screenX,bottom);ctx.stroke();
+    if(nodeWidth>=34 && Math.abs(a.screenX-n.screenX)>=24 && bottom-top>=19){
+      const labelX=(a.screenX+n.screenX)/2;
+      ctx.fillStyle=highlighted?"#ffe2a3":edgeColor(n);ctx.textAlign="center";ctx.font="bold 11px system-ui";
+      ctx.fillText(n.answer,labelX,middle-4);
+    }
+  }
+  ctx.textAlign="center";
+  for(const n of nodes){
+    const {screenX:px,screenY:py,children,source}=n;
+    if(px< -75||px>w+75||py< -30||py>h+30)continue;
+    ctx.beginPath();ctx.roundRect(px-nodeWidth/2,py-nodeHeight/2,nodeWidth,nodeHeight,Math.min(6,nodeWidth/3));
+    const highlighted=trail.has(n), focused=n===treeView.focus;
+    ctx.globalAlpha=trail.size&&!highlighted&&!focused?.67:1;
+    ctx.fillStyle=highlighted?(children.length?"#44361f":"#514022"):children.length?"#183553":"#164332";ctx.fill();
+    ctx.strokeStyle=focused||highlighted?"#ffd57d":n.parent?edgeColor(n):"#9ccbf4";
+    ctx.lineWidth=focused||highlighted?2:1;ctx.stroke();
+    if(nodeWidth<26)continue;
+    ctx.fillStyle="#f1f7ff";ctx.font="bold 11px system-ui";
+    const compact=children.length?(source.feature===0?"≤ "+timeOfDay(source.cut):source.feature===1?"¿Laborable?":"¿Zona del grupo?"):fmt(source.value,3);
+    ctx.fillText(compact,px,py+(nodeHeight>=30?-1:4),nodeWidth-5);
+    if(nodeHeight>=30){
+      ctx.fillStyle="#bfd0e4";ctx.font="10px system-ui";
+      ctx.fillText(source.n+" muestras",px,py+13,nodeWidth-5);
+    }
+  }
+  ctx.restore();
+}
+function fitTreeView() {
+  Object.assign(treeView,{zoom:1,x:0,y:0});drawFullTree();
+}
+function renderTree() {
+  const limit=Number($("tree-depth").value), diagram=layoutFullTree(modelLab.root,limit);
+  treeView.diagram=diagram;treeView.focus=diagram.first;
+  $("tree-context").textContent=diagram.nodes.length+" nodos · "+diagram.leaves+
+    " hojas · profundidad visible "+diagram.maxLevel+". Las hojas muestran la congestión estimada.";
+  describeTreeNode(diagram.first);renderTreeExample();fitTreeView();
+  const totals=trafficImportance(modelLab.root,limit), sum=totals.reduce((a,b)=>a+b,0);
+  $("feature-importance").replaceChildren(...FEATURES.map((label,i)=>{
+    const row=document.createElement("div"), name=document.createElement("span"), meter=document.createElement("meter"), number=document.createElement("b");
+    const value=sum?totals[i]/sum:0;
+    row.className="feature-row";name.textContent=label;meter.min=0;meter.max=1;meter.value=value;
+    meter.setAttribute("aria-label",label);number.textContent=fmt(100*value,1)+" %";row.append(name,meter,number);
+    return row;
+  }));
+}
+function setupTreeControls() {
+  const canvas=$("tree-visual");
+  for(let zone=0;zone<ZONES;zone++)$("example-zone").add(new Option("Z"+(zone+1),zone,zone===2,zone===2));
+  $("tree-example").onsubmit=e=>{
+    e.preventDefault();treeView.example=true;treeView.focus=treeView.diagram.first;
+    describeTreeNode(treeView.focus);renderTreeExample();fitTreeView();
+  };
+  $("tree-clear").onclick=()=>{
+    treeView.example=false;renderTreeExample();drawFullTree();
+  };
+  function zoomTree(factor,anchorX=canvas.clientWidth/2,anchorY=canvas.clientHeight/2){
+    const zoom=clamp(treeView.zoom*factor,1,36), ratio=zoom/treeView.zoom;
+    const dx=anchorX-canvas.clientWidth/2,dy=anchorY-canvas.clientHeight/2;
+    treeView.x=dx+(treeView.x-dx)*ratio;treeView.y=dy+(treeView.y-dy)*Math.sqrt(ratio);
+    treeView.zoom=zoom;drawFullTree();
+  }
+  $("tree-in").onclick=()=>zoomTree(1.4);
+  $("tree-out").onclick=()=>zoomTree(1/1.4);
+  $("tree-fit").onclick=fitTreeView;
+  $("tree-full").onclick=()=>{
+    $("tree-depth").value=LAB_DEPTH;renderTree();renderLabCharts();
+  };
+  canvas.addEventListener("wheel",e=>{
+    if(!e.ctrlKey&&!e.altKey)return;
+    e.preventDefault();
+    const box=canvas.getBoundingClientRect();
+    zoomTree(e.deltaY<0?1.2:1/1.2,e.clientX-box.left,e.clientY-box.top);
+  },{passive:false});
+  canvas.addEventListener("pointerdown",e=>{
+    if(e.button!==0)return;
+    treeView.pointer={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0};canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove",e=>{
+    const p=treeView.pointer;
+    if(p?.id!==e.pointerId)return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    p.distance+=Math.hypot(dx,dy);p.x=e.clientX;p.y=e.clientY;
+    treeView.x+=dx;treeView.y+=dy;drawFullTree();
+  });
+  canvas.addEventListener("pointerup",e=>{
+    if(treeView.pointer?.id!==e.pointerId || treeView.pointer.distance>6)return;
+    const box=canvas.getBoundingClientRect(), x=e.clientX-box.left,y=e.clientY-box.top;
+    let selected=null,best=36;
+    for(const n of treeView.diagram.nodes){
+      const distance=Math.hypot(n.screenX-x,n.screenY-y);
+      if(distance<best){selected=n;best=distance;}
+    }
+    if(selected){treeView.focus=selected;describeTreeNode(selected);drawFullTree();}
+  });
+  canvas.addEventListener("lostpointercapture",()=>{treeView.pointer=null;});
+  canvas.addEventListener("keydown",e=>{
+    const p={ArrowLeft:[38,0],ArrowRight:[-38,0],ArrowUp:[0,38],ArrowDown:[0,-38]}[e.key];
+    if(p){treeView.x+=p[0];treeView.y+=p[1];drawFullTree();}
+    else if(e.key==="+"||e.key==="=")zoomTree(1.4);
+    else if(e.key==="-")zoomTree(1/1.4);
+    else if(e.key==="Home")fitTreeView();
+    else return;
+    e.preventDefault();
+  });
+}
+function drawErrorCurve(id,series,selected,best,caption) {
+  const {ctx,w,h}=chart(id), n=series[0].values.length, x0=45, x1=w-14, y0=32, y1=h-36;
+  if (x1<=x0) return;
+  const points=series.flatMap(s=>s.values), lo=Math.min(...points)*.92, hi=Math.max(...points)*1.08;
+  const sx=i=>x0+(x1-x0)*i/(n-1), sy=v=>y1-(y1-y0)*(v-lo)/(hi-lo||1);
+  for (let j=0;j<=3;j++){
+    const v=lo+(hi-lo)*j/3,y=sy(v);
+    chartRule(ctx,x0,x1,y);ctx.fillStyle="#acbed4";ctx.textAlign="right";ctx.fillText(fmt(v,3),x0-6,y+3);
+  }
+  ctx.textAlign="left";
+  series.forEach((s,i)=>{ctx.fillStyle=s.color;ctx.fillText(s.label,x0+i*100,15);});
+  ctx.fillStyle="#acbed4";ctx.textAlign="center";
+  for (const i of new Set([0,Math.floor(n/3),Math.floor(2*n/3),n-1])) ctx.fillText(String(i+1),sx(i),h-18);
+  ctx.fillText(caption,(x0+x1)/2,h-3);
+  ctx.beginPath();ctx.setLineDash([3,3]);ctx.strokeStyle="#f8d86e";ctx.moveTo(sx(best-1),y0);ctx.lineTo(sx(best-1),y1);ctx.stroke();ctx.setLineDash([]);
+  for (const s of series) {
+    ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=2;
+    s.values.forEach((v,i)=>{if(i)ctx.lineTo(sx(i),sy(v));else ctx.moveTo(sx(i),sy(v));});
+    ctx.stroke();
+    ctx.beginPath();ctx.fillStyle=s.color;ctx.arc(sx(selected-1),sy(s.values[selected-1]),4,0,Math.PI*2);ctx.fill();
+  }
+}
+function renderLabCharts() {
+  if (!modelLab) return;
+  const {trainCurve,valCurve,knnCurve,bestDepth,bestK}=modelLab, depth=Number($("tree-depth").value), k=Number($("lab-k").value);
+  $("depth-display").value=depth;$("lab-k-display").value=k;
+  drawErrorCurve("tree-curve",[{values:trainCurve,label:"Entrenamiento",color:"#62d3ff"},{values:valCurve,label:"Validación",color:"#83e6a3"}],depth,bestDepth,"Profundidad máxima");
+  drawErrorCurve("knn-curve",[{values:knnCurve,label:"Validación",color:"#a8a1ff"}],k,bestK,"Número de vecinos (k)");
+  const d=depth-1, b=bestDepth-1;
+  const overfit=depth>bestDepth && trainCurve[d]<trainCurve[b] && valCurve[d]>valCurve[b];
+  const trend=Math.abs(valCurve.at(-1)-valCurve.at(-2))<.00001 ? " La curva de validación se estabiliza al final del rango." : "";
+  $("tree-note").textContent="Prof. "+depth+" · MAE de entrenamiento "+fmt(trainCurve[d],3)+" · validación "+fmt(valCurve[d],3)+
+    ". Mínimo de validación en prof. "+bestDepth+"."+(overfit?" A esta profundidad baja el error de entrenamiento y sube el de validación.":trend);
+  $("knn-note").textContent="k = "+k+" · MAE de validación "+fmt(knnCurve[k-1],3)+". Mínimo con k = "+bestK+".";
+}
+function renderConfusion() {
+  const knnSelected=$("matrix-model").value==="knn", {actual,treeTest,knnTest,bestDepth,bestK}=modelLab;
+  const predicted=knnSelected?knnTest:treeTest;
+  const counts=Array.from({length:3},()=>[0,0,0]);
+  actual.forEach((value,i)=>counts[trafficBand(value)][trafficBand(predicted[i])]++);
+  const names=["Baja","Media","Alta"];
+  $("matrix-body").replaceChildren(...counts.map((entries,i)=>{
+    const row=document.createElement("tr"), heading=document.createElement("th");
+    heading.scope="row";heading.textContent=names[i];row.append(heading);
+    entries.forEach((n,j)=>{
+      const cell=document.createElement("td");cell.textContent=n;
+      if (i===j) cell.dataset.diagonal="";
+      row.append(cell);
+    });
+    return row;
+  }));
+  $("matrix-note").textContent=(knnSelected?"KNN con k = "+bestK:"Árbol con profundidad "+bestDepth)+
+    " · "+actual.length.toLocaleString("es-PE")+" casos. La diagonal cuenta aciertos de banda.";
+}
+function setupModelLab() {
+  modelLab=makeModelLab();
+  const {counts,bestDepth,bestK,valCurve,knnCurve,actual,treeTest,knnTest}=modelLab;
+  $("model-split").textContent="Datos sintéticos · "+counts.join(" / ")+" muestras · entrenamiento (días 0–20), validación (21–27) y prueba (28–34).";
+  const comparisons=[
+    ["Árbol · profundidad "+bestDepth,valCurve[bestDepth-1],mae(actual,treeTest)],
+    ["KNN · k = "+bestK,knnCurve[bestK-1],mae(actual,knnTest)]
+  ];
+  $("model-compare").replaceChildren(...comparisons.map(([label,validation,testing])=>{
+    const row=document.createElement("tr"), name=document.createElement("th");
+    name.scope="row";name.textContent=label;row.append(name);
+    for (const value of [validation,testing]) {const cell=document.createElement("td");cell.textContent=fmt(value,4);row.append(cell);}
+    return row;
+  }));
+  const [a,b]=comparisons.map(row=>row[2]), margin=Math.abs(a-b);
+  $("model-verdict").textContent="Ajustes elegidos en validación. "+(margin<.00005?"Los MAE de prueba coinciden al redondear.":"En prueba, "+(a<b?"Árbol":"KNN")+" obtiene un MAE menor por "+fmt(margin,4)+".");
+  $("tree-depth").oninput=()=>{renderTree();renderLabCharts();};
+  $("lab-k").oninput=renderLabCharts;
+  $("matrix-model").onchange=renderConfusion;
+  setupTreeControls();renderTree();renderLabCharts();renderConfusion();
+}
+
+const demoGoal = cell(16,16), testA = astar(HUB,demoGoal,()=>1), testB = bfsCheck(HUB,demoGoal);
+$("search-check").textContent = "Búsqueda con costo unitario, de (8, 8) a (16, 16): A* " + testA.path.length + " pasos y " +
+  testA.expanded + " nodos expandidos; BFS " + testB.length + " pasos y " + testB.expanded + " nodos expandidos.";
+MODES.forEach((name,i) => $("mode").add(new Option(name,i,i===5,i===5)));
+let model, live, history, running = false, last = 0, accumulator = 0, speed = 1;
+const STEP_MS = 105;
+function setLiveStatus(message,state) {
+  $("status").textContent = message;
+  $("status").dataset.state = state;
+}
+function pause() {
+  running = false;
+  $("start").textContent = live?.t > 0 && live.t < DURATION ? "Reanudar Simulación" : "Iniciar Simulación";
+}
+function resetLive() {
+  pause(); accumulator = 0;
+  const p = parameters();
+  live = simulation(scenario(p.seed,p.rate),Number($("mode").value),p,model);
+  history = [sample(live)];
+  $("start").textContent = "Iniciar Simulación";
+  setLiveStatus("Simulación lista.","ready");
+  drawCity(live,0); refresh();
+}
+function advanceMinute() {
+  step(live);
+  if (live.t%4 === 0) history.push(sample(live));
+}
+function frame(ts) {
+  const dt = Math.min(100,ts-last)*speed; last = ts;
+  if (running) {
+    accumulator += dt;
+    let changed = false;
+    while (accumulator >= STEP_MS && live.t < DURATION) {
+      accumulator -= STEP_MS; advanceMinute(); changed = true;
+    }
+    if (changed) refresh();
+    if (live.t === DURATION) { pause(); setLiveStatus("Jornada terminada.","done"); }
+    drawCity(live,running?accumulator/STEP_MS:0);
+  }
+  requestAnimationFrame(frame);
+}
+$("start").onclick = () => {
+  if (running) { pause(); setLiveStatus("Simulación en pausa.","paused"); return; }
+  if (live.t === DURATION) resetLive();
+  running = true; $("start").textContent = "Pausar Simulación";
+  setLiveStatus("En curso · "+MODES[live.mode]+".","running");
+};
+$("speed").onchange = () => { speed = Number($("speed").value); };
+$("step-once").onclick = () => {
+  if (live.t===DURATION) return;
+  accumulator = 0; advanceMinute(); pause();
+  if (live.t===DURATION) setLiveStatus("Jornada terminada.","done");
+  else setLiveStatus("Simulación en pausa.","paused");
+  drawCity(live,0); refresh();
+};
+$("reset").onclick = resetLive;
+$("mode").onchange = () => {
+  live.mode = Number($("mode").value);
+  $("mode-help").textContent = MODE_HELP[live.mode];
+  // Conserva la jornada, los pedidos y los tramos que las motos ya están recorriendo.
+  for(const r of live.riders){
+    r.nextSwitch=live.t;
+    if(!r.moving)updateRiderPolicy(live,r);
+  }
+  drawCity(live,lastAlpha); refreshDispatch();
+  if (running) setLiveStatus("En curso · "+MODES[live.mode]+".","running");
+};
+$("batch").onclick = runAll;
+$("readme").onclick = readme;
+for (const id of Object.keys(attrs)) $(id).onchange = () => {
+  const p = parameters();
+  Object.keys(p).forEach(key => { $(key).value = p[key]; });
+  if (id === "k" || id === "clusters") model = validate(p);
+  results = null; $("experiment-status").textContent = ""; showResults(); resetLive();
+};
+for (const [key,label] of Object.entries({performance:"Rendimiento",environment:"Entorno",actuators:"Actuadores",sensors:"Sensores"})) {
+  const term = document.createElement("dt"), description = document.createElement("dd");
+  term.textContent = label; description.textContent = PEAS[key]; $("peas").append(term,description);
+}
+buildCity(); spawnTraffic(); setupDispatch(); setupModelLab();
+model = validate(parameters());
+resetLive(); showResults(); cameraControls();
+$("mode-help").textContent = MODE_HELP[live.mode];
+const chartResize = new ResizeObserver(() => {
+  drawLiveChart(); drawBars(results ? results.rows.map(r=>r.score) : []);
+  renderLabCharts();
+  drawFullTree();
+  if (camera.mode==="pov" && !running) drawCity(live,lastAlpha);
+});
+for (const id of ["live-chart","bars","tree-curve","knn-curve","tree-visual"]) chartResize.observe($(id));
+chartResize.observe($("city").parentElement);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
